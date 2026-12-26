@@ -13,8 +13,6 @@ PacketReceiver::~PacketReceiver() {
 }
 
 void PacketReceiver::loop() {
-    noInterrupts();
-
     while (!pendingBuffers.isEmpty()) {
         uint8_t *p = pendingBuffers.pop();
 
@@ -46,8 +44,6 @@ void PacketReceiver::loop() {
             freeBuffers.unshift(p);
         }
     }
-
-    interrupts();
 }
 
 //IRQ routine used to fill buffer of max size packets -> needs to be short and fast

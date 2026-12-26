@@ -1,5 +1,4 @@
 #include "RFPowerView.h"
-#include <FunctionalInterrupt.h>
 
 RFPowerView::RFPowerView(uint8_t cePin, uint8_t csPin, uint8_t irqPin, uint16_t rfID) :
     radio(cePin, csPin),
@@ -7,6 +6,7 @@ RFPowerView::RFPowerView(uint8_t cePin, uint8_t csPin, uint8_t irqPin, uint16_t 
     bufferFiller(rfID),
     irqPin(irqPin),
     rfID{static_cast<uint8_t>(rfID & 0xFF), static_cast<uint8_t>(rfID >> 8)},
+    irqPending(false),
     packetReceivedCallback(nullptr),
     validBufferReceivedCallback(nullptr),
     invalidBufferReceivedCallback(nullptr) {}
@@ -21,7 +21,7 @@ bool RFPowerView::begin() {
 
     pinMode(irqPin, INPUT);
 
-    attachInterrupt(digitalPinToInterrupt(irqPin), std::bind(&RFPowerView::interruptHandler, this), FALLING);
+    attachInterruptArg(digitalPinToInterrupt(irqPin), &RFPowerView::isrHandler, this, FALLING);
 
     radio.setChannel(DEFAULT_RF_CHANNEL);
     radio.setDataRate(DEFAULT_RF_DATARATE);
@@ -38,6 +38,10 @@ bool RFPowerView::begin() {
 }
 
 void RFPowerView::loop() {
+    if (irqPending) {
+        irqPending = false;
+        packetReceiver.read();
+    }
     packetReceiver.loop();
 }
 
@@ -56,8 +60,8 @@ void RFPowerView::startTransmitting() {
     radio.powerUp();
 }
 
-void RFPowerView::interruptHandler() {
-    packetReceiver.read(); 
+void IRAM_ATTR RFPowerView::isrHandler(void* arg) {
+    static_cast<RFPowerView*>(arg)->irqPending = true;
 }
 
 void RFPowerView::processBuffer(const uint8_t *buffer) {

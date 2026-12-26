@@ -36,6 +36,7 @@ private:
     BufferFiller bufferFiller;
     uint8_t irqPin;
     uint8_t rfID[2];
+    volatile bool irqPending;
 
     std::function<void(const Packet*)> packetReceivedCallback;
     std::function<void(const uint8_t*)> validBufferReceivedCallback;
@@ -46,7 +47,7 @@ private:
     void startListening();
     void startTransmitting();
 
-    void interruptHandler();
+    static void IRAM_ATTR isrHandler(void* arg);
 
     void processBuffer(const uint8_t *buffer);
     void processInvalidBuffer(const uint8_t *buffer);
