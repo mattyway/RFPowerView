@@ -28,6 +28,7 @@ public:
     void setInvalidBufferReceivedCallback(std::function<void(const uint8_t*)> callback);
 
     bool sendPacket(const Packet* packet);
+    bool isTransmitting() const;
 
 private:
     RF24 radio;
@@ -43,9 +44,17 @@ private:
     std::function<void(const uint8_t*)> invalidBufferReceivedCallback;
 
     uint8_t sendBuffer[32];
+    uint8_t txByteCount;
+    uint8_t txBurstsRemaining;
+    uint32_t nextTxBurstTime;
+
+    static constexpr uint8_t TX_BURST_COUNT = 4;
+    static constexpr int TX_BURST_PACKETS = 200;
+    static constexpr uint32_t TX_BURST_INTERVAL_MS = 100;
 
     void startListening();
     void startTransmitting();
+    void sendTxBurst();
 
     static void IRAM_ATTR isrHandler(void* arg);
 

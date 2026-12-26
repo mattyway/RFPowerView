@@ -9,7 +9,10 @@ RFPowerView::RFPowerView(uint8_t cePin, uint8_t csPin, uint8_t irqPin, uint16_t 
     irqPending(false),
     packetReceivedCallback(nullptr),
     validBufferReceivedCallback(nullptr),
-    invalidBufferReceivedCallback(nullptr) {}
+    invalidBufferReceivedCallback(nullptr),
+    txByteCount(0),
+    txBurstsRemaining(0),
+    nextTxBurstTime(0) {}
 
 bool RFPowerView::begin() {
     if (!radio.begin()) {
@@ -43,6 +46,10 @@ void RFPowerView::loop() {
         packetReceiver.read();
     }
     packetReceiver.loop();
+
+    if (txBurstsRemaining > 0 && static_cast<int32_t>(millis() - nextTxBurstTime) >= 0) {
+        sendTxBurst();
+    }
 }
 
 void RFPowerView::startListening() {
@@ -96,22 +103,36 @@ void RFPowerView::setInvalidBufferReceivedCallback(std::function<void(const uint
     invalidBufferReceivedCallback = callback;
 }
 
+void RFPowerView::sendTxBurst() {
+    startTransmitting();
+
+    for (int i = 1; i < TX_BURST_PACKETS; i++) {
+        radio.writeFast(sendBuffer, txByteCount);
+    }
+    radio.txStandBy();
+    radio.flush_tx();
+
+    startListening();
+
+    txBurstsRemaining--;
+    if (txBurstsRemaining > 0) {
+        nextTxBurstTime = millis() + TX_BURST_INTERVAL_MS;
+    }
+}
+
+bool RFPowerView::isTransmitting() const {
+    return txBurstsRemaining > 0;
+}
+
 bool RFPowerView::sendPacket(const Packet* packet) {
+    if (txBurstsRemaining > 0) {
+        return false;
+    }
+
     if (bufferFiller.fill(sendBuffer, packet)) {
-        startTransmitting();
-
-        uint8_t bytecount = sendBuffer[1] + 4;
-        for (int j = 1; j < 5; j++) {
-            for (int i = 1; i < 200; i++) {
-                radio.writeFast(sendBuffer, bytecount);
-            }
-            delay(100);
-            radio.flush_tx();
-            radio.txStandBy();
-        }
-
-        startListening();
-
+        txByteCount = sendBuffer[1] + 4;
+        txBurstsRemaining = TX_BURST_COUNT;
+        sendTxBurst();
         return true;
     }
     return false;
