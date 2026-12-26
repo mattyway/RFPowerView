@@ -76,6 +76,12 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       buffer[dataOffset + 1] = 0x48;
       buffer[dataOffset + 2] = 0x00;
       break;
+    case PacketType::JOG:
+      setPacketSize(buffer, dataOffset, 3);
+      buffer[dataOffset + 0] = 0x63;
+      buffer[dataOffset + 1] = 0x6A;
+      buffer[dataOffset + 2] = 0x01;
+      break;
     case PacketType::REPORT_PROPERTIES: {
       if (!std::holds_alternative<PropertiesPayload>(packet->payload)) {
         return false;

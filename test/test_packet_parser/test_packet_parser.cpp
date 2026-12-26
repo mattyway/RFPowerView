@@ -59,6 +59,26 @@ void test_parse_open()
   delete[] packet_data;
 }
 
+void test_parse_jog()
+{
+  const uint8_t* packet_data = hex_string_to_array("C0110005BAFFFF00008605D64EF10000636A01FDB8");
+
+  Packet packet;
+
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::JOG);
+  TEST_ASSERT_TRUE(packet.senderType == SenderType::CONTROLLER);
+  TEST_ASSERT_TRUE(std::holds_alternative<UnicastHeader>(packet.header));
+  auto header = std::get<UnicastHeader>(packet.header);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, header.source);
+  TEST_ASSERT_EQUAL_HEX16(0x4EF1, header.destination);
+  TEST_ASSERT_EQUAL_HEX8(0xBA, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0xD6, packet.rollingCode2);
+
+  delete[] packet_data;
+}
+
 void test_parse_rolling_codes()
 {
   const uint8_t* packet_data = hex_string_to_array("C01100056CFFFF369E86063C0400369E525300");
@@ -536,6 +556,7 @@ int runUnityTests(void)
   RUN_TEST(test_parse_stop);
   RUN_TEST(test_parse_close);
   RUN_TEST(test_parse_open);
+  RUN_TEST(test_parse_jog);
   RUN_TEST(test_parse_rolling_codes);
   RUN_TEST(test_groups_source_address);
   RUN_TEST(test_groups_single_group);

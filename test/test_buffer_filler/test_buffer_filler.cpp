@@ -231,6 +231,33 @@ void test_fill_unicast_open()
   delete[] expected_data;
 }
 
+void test_fill_unicast_jog()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x4EF1};
+  packet.type = PacketType::JOG;
+  packet.rollingCode1 = 0xBA;
+  packet.rollingCode2 = 0xD6;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C0110005BAFFFF00008605D64EF10000636A01FDB8");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 21);
+  delete[] expected_data;
+
+  packet.header = UnicastHeader{0x0000, 0xB451};
+  packet.rollingCode1 = 0xBB;
+  packet.rollingCode2 = 0xD7;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data2 = hex_string_to_array("C0110005BBFFFF00008605D7B4510000636A01ACF4");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data2, packet_data, 21);
+  delete[] expected_data2;
+}
+
 void test_fill_properties_fetch()
 {
   uint8_t packet_data[32];
@@ -478,6 +505,7 @@ int runUnityTests(void)
   RUN_TEST(test_fill_unicast_stop);
   RUN_TEST(test_fill_unicast_close);
   RUN_TEST(test_fill_unicast_open);
+  RUN_TEST(test_fill_unicast_jog);
   RUN_TEST(test_fill_properties_fetch);
   RUN_TEST(test_fill_properties_set);
   RUN_TEST(test_fill_repeated_packet);

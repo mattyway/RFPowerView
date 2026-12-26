@@ -68,6 +68,9 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
     } else if (buffer[dataOffset + 0] == 0x52 && buffer[dataOffset + 1] == 0x48) {
         packet.type = PacketType::MOVE_TO_SAVED_POSITION;
         packet.payload = std::monostate{};
+    } else if (buffer[dataOffset + 0] == 0x63 && buffer[dataOffset + 1] == 0x6A) {
+        packet.type = PacketType::JOG;
+        packet.payload = std::monostate{};
     } else if (buffer[dataOffset + 0] == 0x3F && buffer[dataOffset + 1] == 0x46) {
         packet.type = PacketType::GET_FIRMWARE;
         FirmwarePayload fw{};

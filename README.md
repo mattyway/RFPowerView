@@ -9,6 +9,7 @@ Library for sending and receiving PowerView packets so that blinds can be contro
 - Open slowly
 - Close slowly
 - Move to saved position
+- Jog
 - Move to position
 - Query position
 - Query battery level
@@ -127,7 +128,7 @@ All 16-bit device IDs (`Physical Source ID`, `Logical Source ID`, and `Destinati
 - **Repeaters**: Repeaters have their own 16-bit IDs. When retransmitting a packet, a repeater inserts its own ID into `Physical Source ID` while preserving the originating device's `Logical Source ID`.
 
 ### Payload
-This section begins at the next byte following the variable length address section. Four types of payloads are supported: simple, properties, scene, and firmware.
+This section begins at the next byte following the variable length address section. Five types of payloads are supported: simple, control (jog), properties, scene, and firmware.
 
 #### Simple payload
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |
@@ -137,6 +138,15 @@ This section begins at the next byte following the variable length address secti
 | 2 | 8 | End | Marker to indicate end of data | `0x00` |
 
 Note: this type of payload is used by both the hub and pebble remotes. Used for commands like "Open", "Close", or "Stop".
+
+#### Control payload (Jog)
+| Byte Offset | Size (Bits) | Name | Description | Valid Values |
+|---|---|---|---|---|
+| 0 | 8 | Packet Type | Indicates the payload is a control command | `0x63` (`'c'`) |
+| 1 | 8 | Command | What control action to perform | `0x6A` (`'j'`, Jog) |
+| 2 | 8 | Parameter | Jog count / parameter | `0x01` |
+
+Note: used by the hub to jog (identify) a specific shade.
 
 #### Properties payload
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |
@@ -306,6 +316,27 @@ C00F0005A1FFFF00008604FF000053471B446B
 | 15 | Command | `0x47` | Activate Scene |
 | 16 | Scene ID | `0x1B` |  |
 | 17 | Checksum  | `0x446B` |  |
+
+### Hub jogging a blind
+
+```
+C0110005BAFFFF00008605D64EF10000636A01FDB8
+```
+
+| Byte Offset | Name | Value | Notes |
+|---|---|---|---|
+| 1 | Length | `0x11` | |
+| 4 | Rolling Code 1 | `0xBA` | |
+| 7 | Physical Source ID | `0x0000` | ID of hub |
+| 9 | Repeat Flag | `0x86` | Direct transmission |
+| 10 | Address type | `0x05` | Using Unicast address type |
+| 11 | Rolling Code 2 | `0xD6` | |
+| 12 | Destination ID | `0x4EF1` | ID of blind |
+| 14 | Logical Source ID | `0x0000` | ID of hub |
+| 16 | Packet Type | `0x63` | Control command (`'c'`) |
+| 17 | Command | `0x6A` | Jog (`'j'`) |
+| 18 | Parameter | `0x01` | |
+| 19 | Checksum | `0xFDB8` | |
 
 ### Hub requesting firmware from a blind
 
