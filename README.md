@@ -55,6 +55,17 @@ void processPacket(const Packet *packet) {
 
 See [PowerViewSniffer](https://github.com/mattyway/PowerViewSniffer/) for a more complete example.
 
+### Sending & Receiving
+
+- Call `powerView.loop()` frequently and avoid long `delay()` calls — it handles both receiving packets and finishing outgoing transmissions.
+- `sendPacket()` is non-blocking and returns `false` if a previous transmission is still in progress. Check `isTransmitting()` before sending another packet (and maintain a send queue in your application if you need to send multiple packets back-to-back):
+
+```cpp
+if (!powerView.isTransmitting()) {
+  powerView.sendPacket(&packet);
+}
+```
+
 ## Protocol
 
 A PowerView packet consists of a header (which contains a variable length address section), a variable length payload, and a two byte checksum at the end. Each packet is limited to being at most 32 bytes due to limitations of the nRF24L01 module.
