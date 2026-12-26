@@ -50,7 +50,7 @@ private:
 
     static constexpr uint8_t TX_BURST_COUNT = 4;
     static constexpr int TX_BURST_PACKETS = 200;
-    static constexpr uint32_t TX_BURST_INTERVAL_MS = 100;
+    static constexpr uint32_t TX_BURST_INTERVAL_MS = 50;
 
     void startListening();
     void startTransmitting();
