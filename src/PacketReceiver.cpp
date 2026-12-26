@@ -52,11 +52,9 @@ void PacketReceiver::loop() {
 
 //IRQ routine used to fill buffer of max size packets -> needs to be short and fast
 void PacketReceiver::read() {
-  bool tx_ds, tx_df, rx_dr;
-  radio->whatHappened(tx_ds, tx_df, rx_dr); // resets the IRQ pin to HIGH
-  uint8_t pipe = 0;
-  
-  while (radio->available(&pipe)) {
+  radio->clearStatusFlags(); // resets the IRQ pin to HIGH
+
+  while (radio->available()) {
     if (!pendingBuffers.isFull() && !freeBuffers.isEmpty()) {
       uint8_t* p = freeBuffers.pop();
       radio->read(p, BUFFER_SIZE);
@@ -64,6 +62,7 @@ void PacketReceiver::read() {
     } else {
       // Not enough buffers to store the packet
       radio->flush_rx();
+      radio->clearStatusFlags();
       break;
     }
   }

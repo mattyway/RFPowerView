@@ -16,7 +16,7 @@
   "license": "GPL-2.0-only",
   "dependencies": {
     "robtillaart/CRC": "1.0.4",
-    "nrf24/RF24": "1.4.8",
+    "nrf24/RF24": "1.6.2",
     "rlogiacco/CircularBuffer": "1.4.0"
   },
   "frameworks": "arduino",
