@@ -139,6 +139,24 @@ void test_fill_store_scene()
   TEST_ASSERT_TRUE(PacketCRC(0x2EC8).check(packet_data));
 }
 
+void test_fill_delete_scene()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x4EF1};
+  packet.type = PacketType::DELETE_SCENE;
+  packet.payload = DeleteScenePayload{0x03};
+  packet.rollingCode1 = 0xC8;
+  packet.rollingCode2 = 0xE4;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C0110005C8FFFF00008605E44EF10000534403E0C8");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 21);
+  delete[] expected_data;
+}
+
 void test_fill_multiple_groups()
 {
   uint8_t packet_data[32];
@@ -501,6 +519,7 @@ int runUnityTests(void)
   RUN_TEST(test_fill_groups_open);
   RUN_TEST(test_fill_activate_scene);
   RUN_TEST(test_fill_store_scene);
+  RUN_TEST(test_fill_delete_scene);
   RUN_TEST(test_fill_multiple_groups);
   RUN_TEST(test_fill_unicast_stop);
   RUN_TEST(test_fill_unicast_close);

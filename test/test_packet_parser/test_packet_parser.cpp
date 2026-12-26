@@ -218,6 +218,28 @@ void test_parse_store_scene()
   delete[] packet_data;
 }
 
+void test_parse_delete_scene()
+{
+  const uint8_t* packet_data = hex_string_to_array("C0110005C8FFFF00008605E44EF10000534403E0C8");
+
+  Packet packet;
+
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::DELETE_SCENE);
+
+  auto header = std::get<UnicastHeader>(packet.header);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, header.source);
+  TEST_ASSERT_EQUAL_HEX16(0x4EF1, header.destination);
+  TEST_ASSERT_EQUAL_HEX8(0xC8, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0xE4, packet.rollingCode2);
+
+  auto parameters = std::get<DeleteScenePayload>(packet.payload);
+  TEST_ASSERT_EQUAL_HEX8(0x03, parameters.sceneID);
+
+  delete[] packet_data;
+}
+
 void test_parse_properties()
 {
   const uint8_t* packet_data = hex_string_to_array("C019000592FFFF72CB85054E4EF100003F5A023F50023F4D023F54C9F3");
@@ -566,6 +588,7 @@ int runUnityTests(void)
   RUN_TEST(test_broadcast_source_address);
   RUN_TEST(test_parse_activate_scene);
   RUN_TEST(test_parse_store_scene);
+  RUN_TEST(test_parse_delete_scene);
   RUN_TEST(test_parse_properties);
   RUN_TEST(test_parse_properties_data_uint16);
   RUN_TEST(test_parse_properties_data_uint8);

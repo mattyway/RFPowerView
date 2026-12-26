@@ -19,6 +19,7 @@ enum class PacketType {
   SET_PROPERTIES,
   ACTIVATE_SCENE,
   STORE_SCENE,
+  DELETE_SCENE,
   GET_FIRMWARE,
   REPORT_FIRMWARE,
   UNKNOWN
@@ -98,6 +99,7 @@ struct ScenePayload {
 
 using ActivateScenePayload = ScenePayload;
 using StoreScenePayload = ScenePayload;
+using DeleteScenePayload = ScenePayload;
 
 using PacketPayload = std::variant<std::monostate, PropertiesPayload, ScenePayload, FirmwarePayload>;
 

@@ -17,6 +17,7 @@ Library for sending and receiving PowerView packets so that blinds can be contro
 - Query blind and motor firmware versions
 - Activate scene
 - Store scene
+- Delete scene
 
 ## Code Sample
 
@@ -172,10 +173,10 @@ Note: 16-bit property values are little-endian, eg. property `0421504001` has th
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |
 |---|---|---|---|---|
 | 0 | 8 | Packet Type | Indicates the payload is a scene command | `0x53` |
-| 1 | 8 | Command | What scene action to perform | `0x47` (Activate Scene), `0x43` (Store Scene) |
+| 1 | 8 | Command | What scene action to perform | `0x47` (Activate Scene), `0x43` (Store Scene), `0x44` (Delete Scene) |
 | 2 | 8 | Scene ID | The ID of the scene | `0x00`-`0xFF` |
 
-Note: `0x47` (Activate Scene) is typically broadcast by the hub to trigger all blinds assigned to a scene. `0x43` (Store Scene) is sent unicast by the hub to individual blinds when configuring a scene.
+Note: `0x47` (Activate Scene) is typically broadcast by the hub to trigger all blinds assigned to a scene. `0x43` (Store Scene) and `0x44` (Delete Scene) are sent unicast by the hub to individual blinds when adding or removing a scene.
 
 #### Firmware payload
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |

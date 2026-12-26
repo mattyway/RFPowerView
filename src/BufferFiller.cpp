@@ -106,14 +106,21 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       break;
     }
     case PacketType::ACTIVATE_SCENE:
-    case PacketType::STORE_SCENE: {
+    case PacketType::STORE_SCENE:
+    case PacketType::DELETE_SCENE: {
       if (!std::holds_alternative<ScenePayload>(packet->payload)) {
         return false;
       }
       ScenePayload payload = std::get<ScenePayload>(packet->payload);
       setPacketSize(buffer, dataOffset, 3);
       buffer[dataOffset + 0] = 0x53;
-      buffer[dataOffset + 1] = (packet->type == PacketType::ACTIVATE_SCENE) ? 0x47 : 0x43;
+      if (packet->type == PacketType::ACTIVATE_SCENE) {
+        buffer[dataOffset + 1] = 0x47;
+      } else if (packet->type == PacketType::STORE_SCENE) {
+        buffer[dataOffset + 1] = 0x43;
+      } else {
+        buffer[dataOffset + 1] = 0x44;
+      }
       buffer[dataOffset + 2] = payload.sceneID;
       break;
     }

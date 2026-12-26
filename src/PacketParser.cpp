@@ -112,6 +112,8 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
             packet.type = PacketType::ACTIVATE_SCENE;
         } else if (buffer[dataOffset + 1] == 0x43) {
             packet.type = PacketType::STORE_SCENE;
+        } else if (buffer[dataOffset + 1] == 0x44) {
+            packet.type = PacketType::DELETE_SCENE;
         } else {
             packet.type = PacketType::UNKNOWN;
             packet.payload = std::monostate{};
