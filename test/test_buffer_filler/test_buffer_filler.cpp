@@ -769,6 +769,75 @@ void test_fill_scene_property_set()
   delete[] expected_data2;
 }
 
+void test_fill_rejects_oversized_properties()
+{
+  uint8_t packet_data[40];
+  memset(packet_data, 0xAA, sizeof(packet_data));
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x4EF1};
+  packet.type = PacketType::SET_PROPERTIES;
+  PropertiesPayload props;
+  // 4 uint16 properties = 2 + 4*5 = 22 bytes payload -> 16 + 22 + 2 = 40 > 32
+  for (uint8_t i = 0; i < 4; i++) {
+    props.properties.push_back(Property{0x50, PropertyType::SET, true, static_cast<uint16_t>(0x1234)});
+  }
+  packet.payload = props;
+
+  BufferFiller bufferFiller(0x2EC8);
+  TEST_ASSERT_FALSE(bufferFiller.fill(packet_data, &packet));
+  for (size_t i = 32; i < sizeof(packet_data); i++) {
+    TEST_ASSERT_EQUAL_HEX8(0xAA, packet_data[i]);
+  }
+}
+
+void test_fill_rejects_oversized_groups()
+{
+  uint8_t packet_data[40];
+  memset(packet_data, 0xAA, sizeof(packet_data));
+
+  BufferFiller bufferFiller(0x2EC8);
+
+  // Too many groups to even fit header + CRC
+  Packet packet;
+  GroupsHeader header{};
+  header.source = 0x369E;
+  for (uint8_t i = 1; i <= 20; i++) {
+    header.groups.push_back(i);
+  }
+  packet.header = header;
+  packet.type = PacketType::STOP;
+  TEST_ASSERT_FALSE(bufferFiller.fill(packet_data, &packet));
+  for (size_t i = 32; i < sizeof(packet_data); i++) {
+    TEST_ASSERT_EQUAL_HEX8(0xAA, packet_data[i]);
+  }
+
+  // Header fits (14 groups -> dataOffset = 29), but 3-byte STOP + 2-byte CRC = 34 > 32
+  header.groups.resize(14);
+  packet.header = header;
+  TEST_ASSERT_FALSE(bufferFiller.fill(packet_data, &packet));
+  for (size_t i = 32; i < sizeof(packet_data); i++) {
+    TEST_ASSERT_EQUAL_HEX8(0xAA, packet_data[i]);
+  }
+}
+
+void test_fill_rejects_oversized_repeater_command()
+{
+  uint8_t packet_data[40];
+  memset(packet_data, 0xAA, sizeof(packet_data));
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x72CB};
+  packet.type = PacketType::REPEATER_COMMAND;
+  packet.payload = RepeaterCommandPayload{0x0084, std::vector<uint8_t>(12, 0xFF)};
+
+  BufferFiller bufferFiller(0x2EC8);
+  TEST_ASSERT_FALSE(bufferFiller.fill(packet_data, &packet));
+  for (size_t i = 32; i < sizeof(packet_data); i++) {
+    TEST_ASSERT_EQUAL_HEX8(0xAA, packet_data[i]);
+  }
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -804,6 +873,9 @@ int runUnityTests(void)
   RUN_TEST(test_fill_relayed_repeater_command);
   RUN_TEST(test_fill_set_group);
   RUN_TEST(test_fill_scene_property_set);
+  RUN_TEST(test_fill_rejects_oversized_properties);
+  RUN_TEST(test_fill_rejects_oversized_groups);
+  RUN_TEST(test_fill_rejects_oversized_repeater_command);
   return UNITY_END();
 }
 

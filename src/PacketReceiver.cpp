@@ -16,12 +16,16 @@ void PacketReceiver::loop() {
     while (!pendingBuffers.isEmpty()) {
         uint8_t *p = pendingBuffers.pop();
 
-        bool isSaneBuffer = this->isSaneBuffer(p);
+        if (!this->isSaneBuffer(p)) {
+            freeBuffers.unshift(p);
+            continue;
+        }
+
         bool isValidBuffer = this->isValidBuffer(p);
         bool isNewBuffer = this->isNewBuffer(p);
 
         // TODO: We don't keep old invalid packets around, so invalid packets will always be new for now
-        if (isSaneBuffer && !isValidBuffer && isNewBuffer) {
+        if (!isValidBuffer && isNewBuffer) {
           if (invalidBufferCallback != nullptr) {
             invalidBufferCallback(p);
           }
@@ -75,9 +79,9 @@ void PacketReceiver::setInvalidBufferCallback(std::function<void(const uint8_t*)
 
 bool PacketReceiver::isSaneBuffer(uint8_t *buffer) {
   // Sanity check that the buffer isn't just filled with noise
-  // First byte contains a header
-  // Second byte contains the packet length which cannot be larger than 28 bytes (32 bytes - 1 header byte - 1 length byte - 2 CRC bytes)
-  if (buffer[0] == 0xC0 && buffer[1] <= 28) {
+  // First byte contains the packet header (0xC0)
+  // Second byte contains the packet length: at least 10 header bytes and at most 28 bytes (32 - 2 header - 2 CRC)
+  if (buffer[0] == 0xC0 && buffer[1] >= 10 && buffer[1] <= 28) {
       return true;
   }
   return false;
@@ -102,8 +106,8 @@ bool PacketReceiver::isNewBuffer(uint8_t *buffer) {
 }
 
 bool PacketReceiver::isEquivalentBuffer(uint8_t *a, uint8_t *b) {
-  // Check length byte
-  if (a[1] != b[1]) {
+  // Check length byte and guard against out-of-bounds reads
+  if (a[1] != b[1] || a[1] > 28) {
     return false;
   }
   // TODO: Could we just check the source and destination address and the rolling code?

@@ -835,6 +835,42 @@ void test_parse_scene_property_set()
   delete[] packet_data;
 }
 
+void test_parse_rejects_invalid_length()
+{
+  PacketParser parser;
+  Packet packet;
+
+  uint8_t too_short[32] = {0xC0, 0x05, 0x00, 0x05};
+  TEST_ASSERT_FALSE(parser.parsePacket(too_short, packet));
+
+  uint8_t too_long[32] = {0xC0, 0x1D, 0x00, 0x05};
+  TEST_ASSERT_FALSE(parser.parsePacket(too_long, packet));
+
+  uint8_t wraparound[32] = {0xC0, 0xFF, 0x00, 0x05};
+  TEST_ASSERT_FALSE(parser.parsePacket(wraparound, packet));
+}
+
+void test_parse_rejects_malformed_properties()
+{
+  PacketParser parser;
+  Packet packet;
+
+  // Property length = 0 (would read past end)
+  const uint8_t* zero_len = hex_string_to_array("C011000536FFFF00008605124EF100003F5A00");
+  TEST_ASSERT_FALSE(parser.parsePacket(zero_len, packet));
+  delete[] zero_len;
+
+  // Property length = 1 (missing identifier)
+  const uint8_t* one_len = hex_string_to_array("C012000536FFFF00008605124EF100003F5A013F");
+  TEST_ASSERT_FALSE(parser.parsePacket(one_len, packet));
+  delete[] one_len;
+
+  // Truncated property (claims length 4, only 2 bytes follow)
+  const uint8_t* truncated = hex_string_to_array("C013000536FFFF00008605124EF100003F5A044050");
+  TEST_ASSERT_FALSE(parser.parsePacket(truncated, packet));
+  delete[] truncated;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -881,6 +917,8 @@ int runUnityTests(void)
   RUN_TEST(test_parse_relayed_repeater_management);
   RUN_TEST(test_parse_set_group);
   RUN_TEST(test_parse_scene_property_set);
+  RUN_TEST(test_parse_rejects_invalid_length);
+  RUN_TEST(test_parse_rejects_malformed_properties);
   return UNITY_END();
 }
 

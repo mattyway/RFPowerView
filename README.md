@@ -84,7 +84,7 @@ A PowerView packet consists of a header (which contains a variable length addres
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |
 |---|---|---|---|---|
 | 0 | 8 | ID Byte | Identifies the start of a new packet. | `0xC0` |
-| 1 | 8 | Length | Specifies how many bytes of header and data come after this byte (excludes checksum bytes). | `0x0A` - `0x1D` |
+| 1 | 8 | Length | Specifies how many bytes of header and data come after this byte (excludes checksum bytes). | `0x0A` - `0x1C` |
 | 2 | 8 | Sender Type | Indicates physical transmitter's device role (a repeater sets `0x00` even when relaying a shade reply) | `0x00` (Controller: hub, remote, repeater), `0x10` (Shade motor) |
 | 3 | 8 | Fixed | This byte is always the same. | `0x05` |
 | 4 | 8 | Rolling Code 1 | Set by the transmitting physical device (`physicalSource`). Originating devices (such as the hub) typically increment this for each new command, while repeaters replace it with their own transmission counter. All copies in a burst from the same physical device share this value. | `0x00`-`0xFF` |

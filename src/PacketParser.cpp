@@ -11,6 +11,12 @@ PacketParser::~PacketParser()
 
 bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
 {
+    if (buffer[1] < 10 || buffer[1] > 28) {
+        packet.type = PacketType::UNKNOWN;
+        packet.payload = std::monostate{};
+        return false;
+    }
+
     uint8_t length = buffer[1] + 2;
     parseHeader(buffer, packet);
 
@@ -313,7 +319,9 @@ bool PacketParser::parseFirmwarePacket(const uint8_t *buffer, uint8_t dataOffset
 bool PacketParser::parsePropertiesPacket(const uint8_t *buffer, uint8_t dataOffset, uint8_t length, Packet& packet)
 {
     std::vector<Property> properties;
-    parseProperties(buffer, dataOffset + 2, length, properties);
+    if (!parseProperties(buffer, dataOffset + 2, length, properties)) {
+        return false;
+    }
 
     if (buffer[dataOffset + 0] == 0x21) {
         packet.type = PacketType::REPORT_PROPERTIES;
@@ -336,8 +344,8 @@ bool PacketParser::parseProperties(const uint8_t *buffer, uint8_t offset, uint8_
 {
     while (offset < length) {
         uint8_t propertyLength = buffer[offset];
-        if (offset + propertyLength >= length) {
-            // Not enough space to parse the property
+        if (propertyLength < 2 || offset + propertyLength >= length) {
+            // Malformed or truncated property entry
             return false;
         }
         PropertyType type;
