@@ -120,6 +120,32 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       buffer[dataOffset + 0] = 0x43;
       buffer[dataOffset + 1] = 0x44;
       break;
+    case PacketType::IDENTIFY_REPEATER:
+      setPacketSize(buffer, dataOffset, 3);
+      buffer[dataOffset + 0] = 0x70;
+      buffer[dataOffset + 1] = 0x03;
+      buffer[dataOffset + 2] = 0x01;
+      break;
+    case PacketType::REPEATER_COMMAND: {
+      if (!std::holds_alternative<RepeaterCommandPayload>(packet->payload)) {
+        return false;
+      }
+      const auto& cmd = std::get<RepeaterCommandPayload>(packet->payload);
+      uint8_t payloadLen = static_cast<uint8_t>(5 + cmd.data.size());
+      if (dataOffset + payloadLen + 2 > 32) {
+        return false;
+      }
+      setPacketSize(buffer, dataOffset, payloadLen);
+      buffer[dataOffset + 0] = 0x40;
+      buffer[dataOffset + 1] = 0x24;
+      buffer[dataOffset + 2] = (uint8_t)((cmd.commandId & 0xFF00) >> 8);
+      buffer[dataOffset + 3] = (uint8_t)(cmd.commandId & 0x00FF);
+      buffer[dataOffset + 4] = static_cast<uint8_t>(cmd.data.size());
+      for (size_t i = 0; i < cmd.data.size(); i++) {
+        buffer[dataOffset + 5 + i] = cmd.data[i];
+      }
+      break;
+    }
     case PacketType::REPORT_PROPERTIES: {
       if (!std::holds_alternative<PropertiesPayload>(packet->payload)) {
         return false;
@@ -192,7 +218,12 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       return false;
   }
 
-  setRepeatFlag(buffer, packet->repeated);
+  if ((packet->type == PacketType::IDENTIFY_REPEATER || packet->type == PacketType::REPEATER_COMMAND) &&
+      !packet->repeated) {
+    buffer[9] = 0x8E;
+  } else {
+    setRepeatFlag(buffer, packet->repeated);
+  }
   setRollingCodes(buffer, packet->rollingCode1, packet->rollingCode2);
   calculateCRC(buffer);
 

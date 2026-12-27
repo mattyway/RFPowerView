@@ -576,6 +576,69 @@ void test_fill_confirm_discovery()
   delete[] expected_data;
 }
 
+void test_fill_identify_repeater()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x72CB};
+  packet.type = PacketType::IDENTIFY_REPEATER;
+  packet.rollingCode1 = 0xF8;
+  packet.rollingCode2 = 0x04;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C0110005F8FFFF00008E050472CB000070030174EA");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 21);
+  delete[] expected_data;
+}
+
+void test_fill_repeater_command_led()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x72CB};
+  packet.type = PacketType::REPEATER_COMMAND;
+  packet.rollingCode1 = 0xFD;
+  packet.rollingCode2 = 0x09;
+  packet.payload = RepeaterCommandPayload{static_cast<uint16_t>(RepeaterCommandId::SET_LED_COLOR), {0xFF, 0x00, 0x00}};
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_red = hex_string_to_array("C0160005FDFFFF00008E050972CB00004024008403FF0000BE9D");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_red, packet_data, 26);
+  delete[] expected_red;
+
+  packet.rollingCode1 = 0x0C;
+  packet.rollingCode2 = 0x18;
+  packet.payload = RepeaterCommandPayload{static_cast<uint16_t>(RepeaterCommandId::SET_LED_COLOR), {0x00, 0x00, 0x7F}};
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_blue50 = hex_string_to_array("C01600050CFFFF00008E051872CB0000402400840300007FDA5B");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_blue50, packet_data, 26);
+  delete[] expected_blue50;
+}
+
+void test_fill_repeater_command_signal_strength()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x72CB};
+  packet.type = PacketType::REPEATER_COMMAND;
+  packet.rollingCode1 = 0x1E;
+  packet.rollingCode2 = 0xFA;
+  packet.payload = RepeaterCommandPayload{static_cast<uint16_t>(RepeaterCommandId::QUERY_SIGNAL_STRENGTH), {0x8B, 0x10}};
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C01500051EFFFF00008E05FA72CB000040245101028B108A7B");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 25);
+  delete[] expected_data;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -602,6 +665,9 @@ int runUnityTests(void)
   RUN_TEST(test_fill_discovery_hub);
   RUN_TEST(test_fill_discovery_shade);
   RUN_TEST(test_fill_confirm_discovery);
+  RUN_TEST(test_fill_identify_repeater);
+  RUN_TEST(test_fill_repeater_command_led);
+  RUN_TEST(test_fill_repeater_command_signal_strength);
   return UNITY_END();
 }
 

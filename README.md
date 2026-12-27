@@ -19,6 +19,8 @@ Library for sending and receiving PowerView packets so that blinds can be contro
 - Store scene
 - Delete scene
 - Shade discovery & confirm discovery
+- Identify repeater
+- Repeater commands (LED colour / brightness, shade signal strength query)
 
 ## Code Sample
 
@@ -84,7 +86,7 @@ A PowerView packet consists of a header (which contains a variable length addres
 | 4 | 8 | Rolling Code 1 | Set by the transmitting physical device (`physicalSource`). Originating devices (such as the hub) typically increment this for each new command, while repeaters replace it with their own transmission counter. All copies in a burst from the same physical device share this value. | `0x00`-`0xFF` |
 | 5 | 16 | Fixed | These two bytes are always the same. | `0xFFFF` |
 | 7 | 16 | Physical Source ID | The ID of the device that actually transmitted this copy (a repeater when relayed) | `0x0000`-`0xFFFF` |
-| 9 | 8 | Repeat Flag | Indicates if the packet was retransmitted by a repeater | `0x86` (direct), `0x85` (relayed by repeater), `0x8E` (hub discovery beacon) |
+| 9 | 8 | Repeat Flag | Indicates if the packet was retransmitted by a repeater | `0x86` (direct), `0x85` (relayed by repeater), `0x8E` (direct hub/repeater management & discovery beacon) |
 | 10 | 8 | Address Type | Indicates which type of address / frame this packet is using. | `0x04` (Broadcast), `0x05` (Unicast), `0x06` (Groups), `0x2C` (Discovery) |
 | 11 | 8 | Rolling Code 2 | Set by the originating logical sender (`logicalSource`) as a per-command identifier. Originating devices (such as the hub) typically increment this for each new command. Repeaters preserve this value unchanged. | `0x00`-`0xFF` |
 | 12 | Varies | Address | This section is a variable length. | Broadcast, Unicast, or Groups section (see next section) |
@@ -139,7 +141,7 @@ All 16-bit device IDs (`Physical Source ID`, `Logical Source ID`, and `Destinati
 - **Hub (`0x0000`)**: The primary hub always uses ID `0x0000`. It communicates with shades via Unicast or scene Broadcasts, and can issue room-wide commands via Groups.
 - **Blinds / Shades**: A blind's radio ID is the shade `id` from the hub's HTTP API (`/api/shades`) with its two bytes swapped (eg. an API `id` of `61774` (`0xF14E`) would be radio ID `0x4EF1`). Blinds accept unicast commands from the hub, but ignore unicast commands originating from remote IDs.
 - **Pebble Remotes**: Remotes have unique 16-bit IDs and control shades using Groups addressing (buttons 1–6) rather than Unicast.
-- **Repeaters**: Repeaters have their own 16-bit IDs. When retransmitting a packet, a repeater inserts its own ID into `Physical Source ID` while preserving the originating device's `Logical Source ID`.
+- **Repeaters**: Repeaters have their own 16-bit IDs (like shades, byte-swapped from `/api/repeaters` `id`, eg. API `id` `52082` (`0xCB72`) → radio ID `0x72CB`). When retransmitting a packet, a repeater inserts its own ID into `Physical Source ID` while preserving the originating device's `Logical Source ID`.
 
 ### Payload
 This section begins at the next byte following the variable length address section. Five types of payloads are supported: simple, control (jog), properties, scene, and firmware.
@@ -208,6 +210,19 @@ Note: `0x47` (Activate Scene) is typically broadcast by the hub to trigger all b
 | 3-6 (if report) | 32 | Firmware Version | 4-byte version info | Little-endian build `uint16`, minor `uint8`, major `uint8` |
 
 Note: in firmware query packets (`0x3F 0x46`), byte 2 indicates the target (`0x4E` or `0x43`). In report packets (`0x21 0x46`), bytes 3–6 contain the 4-byte version encoding where `build = (b1 << 8) | b0`, `minor = b2`, and `major = b3`.
+
+#### Repeater payloads
+Commands sent unicast from the hub to a repeater (with byte 9 = `0x8E`):
+
+- **Identify Repeater**: `0x70 0x03 0x01` (3 bytes — flashes repeater LED)
+- **Repeater Command (`0x40 0x24`)**: Generic length-prefixed repeater command/register write:
+
+| Byte Offset | Size (Bits) | Name | Description | Valid Values |
+|---|---|---|---|---|
+| 0-1 | 16 | Prefix | Repeater command/register write | `0x40 0x24` (`"@$"`) |
+| 2-3 | 16 | Command ID | 16-bit big-endian command / register ID | `0x0084` (Set LED RGB), `0x5101` (Query Shade Signal Strength) |
+| 4 | 8 | Data Length | Number of payload data bytes that follow | `0x00`-`0x09` |
+| 5.. | varies | Data | Command-specific payload bytes | `0x0084`: 3-byte `R G B` (scaled by brightness; `00 00 00` = off); `0x5101`: 2-byte big-endian target shade ID |
 
 ### Checksum
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |

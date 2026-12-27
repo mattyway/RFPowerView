@@ -639,6 +639,74 @@ void test_parse_confirm_discovery()
   delete[] packet_data;
 }
 
+void test_parse_identify_repeater()
+{
+  const uint8_t* packet_data = hex_string_to_array("C0110005F8FFFF00008E050472CB000070030174EA");
+  Packet packet;
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::IDENTIFY_REPEATER);
+  TEST_ASSERT_TRUE(packet.senderType == SenderType::CONTROLLER);
+  TEST_ASSERT_TRUE(std::holds_alternative<UnicastHeader>(packet.header));
+  auto header = std::get<UnicastHeader>(packet.header);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, header.source);
+  TEST_ASSERT_EQUAL_HEX16(0x72CB, header.destination);
+  TEST_ASSERT_EQUAL_HEX8(0xF8, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0x04, packet.rollingCode2);
+
+  delete[] packet_data;
+}
+
+void test_parse_repeater_command_led()
+{
+  const uint8_t* packet_data = hex_string_to_array("C016000502FFFF00008E050E72CB00004024008403FFBE82EB23");
+  Packet packet;
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::REPEATER_COMMAND);
+  TEST_ASSERT_TRUE(packet.senderType == SenderType::CONTROLLER);
+  TEST_ASSERT_TRUE(std::holds_alternative<UnicastHeader>(packet.header));
+  auto header = std::get<UnicastHeader>(packet.header);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, header.source);
+  TEST_ASSERT_EQUAL_HEX16(0x72CB, header.destination);
+  TEST_ASSERT_EQUAL_HEX8(0x02, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0x0E, packet.rollingCode2);
+
+  TEST_ASSERT_TRUE(std::holds_alternative<RepeaterCommandPayload>(packet.payload));
+  auto cmd = std::get<RepeaterCommandPayload>(packet.payload);
+  TEST_ASSERT_EQUAL_HEX16(static_cast<uint16_t>(RepeaterCommandId::SET_LED_COLOR), cmd.commandId);
+  TEST_ASSERT_EQUAL_UINT32(3, cmd.data.size());
+  TEST_ASSERT_EQUAL_HEX8(0xFF, cmd.data[0]);
+  TEST_ASSERT_EQUAL_HEX8(0xBE, cmd.data[1]);
+  TEST_ASSERT_EQUAL_HEX8(0x82, cmd.data[2]);
+
+  delete[] packet_data;
+}
+
+void test_parse_repeater_command_signal_strength()
+{
+  const uint8_t* packet_data = hex_string_to_array("C01500051EFFFF00008E05FA72CB000040245101028B108A7B");
+  Packet packet;
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::REPEATER_COMMAND);
+  TEST_ASSERT_TRUE(std::holds_alternative<UnicastHeader>(packet.header));
+  auto header = std::get<UnicastHeader>(packet.header);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, header.source);
+  TEST_ASSERT_EQUAL_HEX16(0x72CB, header.destination);
+  TEST_ASSERT_EQUAL_HEX8(0x1E, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0xFA, packet.rollingCode2);
+
+  TEST_ASSERT_TRUE(std::holds_alternative<RepeaterCommandPayload>(packet.payload));
+  auto cmd = std::get<RepeaterCommandPayload>(packet.payload);
+  TEST_ASSERT_EQUAL_HEX16(static_cast<uint16_t>(RepeaterCommandId::QUERY_SIGNAL_STRENGTH), cmd.commandId);
+  TEST_ASSERT_EQUAL_UINT32(2, cmd.data.size());
+  TEST_ASSERT_EQUAL_HEX8(0x8B, cmd.data[0]);
+  TEST_ASSERT_EQUAL_HEX8(0x10, cmd.data[1]);
+
+  delete[] packet_data;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -676,6 +744,9 @@ int runUnityTests(void)
   RUN_TEST(test_parse_discovery_hub);
   RUN_TEST(test_parse_discovery_shade);
   RUN_TEST(test_parse_confirm_discovery);
+  RUN_TEST(test_parse_identify_repeater);
+  RUN_TEST(test_parse_repeater_command_led);
+  RUN_TEST(test_parse_repeater_command_signal_strength);
   return UNITY_END();
 }
 

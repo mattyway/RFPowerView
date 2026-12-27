@@ -25,6 +25,8 @@ enum class PacketType {
   REPORT_FIRMWARE,
   DISCOVERY,
   CONFIRM_DISCOVERY,
+  IDENTIFY_REPEATER,
+  REPEATER_COMMAND,
   UNKNOWN
 };
 
@@ -117,7 +119,22 @@ struct DiscoveryPayload {
   bool operator!=(const DiscoveryPayload& o) const { return !(*this == o); }
 };
 
-using PacketPayload = std::variant<std::monostate, PropertiesPayload, ScenePayload, FirmwarePayload, DiscoveryPayload>;
+enum class RepeaterCommandId : uint16_t {
+  SET_LED_COLOR = 0x0084,
+  QUERY_SIGNAL_STRENGTH = 0x5101,
+};
+
+struct RepeaterCommandPayload {
+  uint16_t commandId{0};
+  std::vector<uint8_t> data;
+
+  bool operator==(const RepeaterCommandPayload& o) const {
+    return commandId == o.commandId && data == o.data;
+  }
+  bool operator!=(const RepeaterCommandPayload& o) const { return !(*this == o); }
+};
+
+using PacketPayload = std::variant<std::monostate, PropertiesPayload, ScenePayload, FirmwarePayload, DiscoveryPayload, RepeaterCommandPayload>;
 
 struct BroadcastHeader {
   uint16_t source;

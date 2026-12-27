@@ -100,6 +100,24 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
     } else if (buffer[dataOffset + 0] == 0x43 && buffer[dataOffset + 1] == 0x44) {
         packet.type = PacketType::CONFIRM_DISCOVERY;
         packet.payload = std::monostate{};
+    } else if (buffer[dataOffset + 0] == 0x70 && buffer[dataOffset + 1] == 0x03) {
+        packet.type = PacketType::IDENTIFY_REPEATER;
+        packet.payload = std::monostate{};
+    } else if (buffer[dataOffset + 0] == 0x40 && buffer[dataOffset + 1] == 0x24) {
+        uint8_t length = buffer[1] + 2;
+        if (dataOffset + 5 > length) {
+            return false;
+        }
+        uint16_t cmdId = (uint16_t)(buffer[dataOffset + 2] << 8 | buffer[dataOffset + 3]);
+        uint8_t dataLen = buffer[dataOffset + 4];
+        if (dataOffset + 5 + dataLen > length) {
+            return false;
+        }
+        packet.type = PacketType::REPEATER_COMMAND;
+        RepeaterCommandPayload cmd{};
+        cmd.commandId = cmdId;
+        cmd.data.assign(buffer + dataOffset + 5, buffer + dataOffset + 5 + dataLen);
+        packet.payload = cmd;
     } else if (buffer[dataOffset + 0] == 0x3F && buffer[dataOffset + 1] == 0x46) {
         packet.type = PacketType::GET_FIRMWARE;
         FirmwarePayload fw{};
