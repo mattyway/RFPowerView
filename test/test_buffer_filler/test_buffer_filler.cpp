@@ -718,6 +718,37 @@ void test_fill_set_group()
   delete[] expected_data2;
 }
 
+void test_fill_scene_property_set()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x4EF1};
+  packet.type = PacketType::SET_PROPERTIES;
+  packet.rollingCode1 = 0x36;
+  packet.rollingCode2 = 0x12;
+  PropertiesPayload props;
+  props.properties.push_back(Property{0x50, PropertyType::SCENE, true, ScenePropertyValue{0x1B, 0x7C77}});
+  packet.payload = props;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C016000536FFFF00008605124EF100003F5A0553501B777C1883");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 26);
+  delete[] expected_data;
+
+  packet.rollingCode1 = 0x38;
+  packet.rollingCode2 = 0x14;
+  props.properties[0].value = ScenePropertyValue{0x08, 0x0000};
+  packet.payload = props;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data2 = hex_string_to_array("C016000538FFFF00008605144EF100003F5A055350080000CFA7");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data2, packet_data, 26);
+  delete[] expected_data2;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -751,6 +782,7 @@ int runUnityTests(void)
   RUN_TEST(test_fill_repeater_command_led);
   RUN_TEST(test_fill_repeater_command_signal_strength);
   RUN_TEST(test_fill_set_group);
+  RUN_TEST(test_fill_scene_property_set);
   return UNITY_END();
 }
 

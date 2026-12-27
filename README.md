@@ -197,11 +197,12 @@ Note: this type of payload is used by the hub and shades. If sent to a shade wit
 ##### Property data
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |
 |---|---|---|---|---|
-| 0 | 8 | Property Length | Indicates how many bytes are in this property entry | `0x02`-`0x04` |
-| 1 | 8 | Property Type | Indicates how value should be used | `0x3F` (fetch/get), `0x40` (set), `0x21` (value/report) |
+| 0 | 8 | Property Length | Indicates how many bytes are in this property entry | `0x02`-`0x05` |
+| 1 | 8 | Property Type | Indicates how value should be used | `0x3F` (fetch/get), `0x40` (set), `0x21` (value/report), `0x53` (`'S'`, program scene position) |
 | 2 | 8 | Property ID | The property identifier | `0x00`-`0xFF`, eg. `0x50` is Position, `0x42` is Battery level, `0x4D` is Tilt, `0x54` is Shade type |
 | 3 (if length=3) | 8 | Property Value | The value of the property | `0x00`-`0xFF` |
 | 3 (if length=4) | 16 | Property Value | The value of the property, little-endian (low byte first) | `0x0000`-`0xFFFF` |
+| 3 (if length=5, type=`0x53`) | 8 + 16 | Scene ID + Value | 1-byte Scene ID followed by 16-bit little-endian target value | `sceneID` (`0x00`-`0xFF`), `value` (`0x0000`-`0xFFFF`) |
 
 Note: 16-bit property values are little-endian, eg. property `0421504001` has the value `0x0140`.
 

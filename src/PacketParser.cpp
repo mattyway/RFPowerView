@@ -165,14 +165,14 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
     } else if (buffer[dataOffset + 0] == 0x3F && buffer[dataOffset + 1] == 0x5A) {
         std::vector<Property> properties;
         parseProperties(buffer, dataOffset + 2, properties);
-        bool hasSet = false;
+        bool hasWrite = false;
         for (const auto& p : properties) {
-            if (p.type == PropertyType::SET) {
-                hasSet = true;
+            if (p.type == PropertyType::SET || p.type == PropertyType::SCENE) {
+                hasWrite = true;
                 break;
             }
         }
-        packet.type = hasSet ? PacketType::SET_PROPERTIES : PacketType::GET_PROPERTIES;
+        packet.type = hasWrite ? PacketType::SET_PROPERTIES : PacketType::GET_PROPERTIES;
         packet.payload = PropertiesPayload{properties};
     } else if (buffer[dataOffset + 0] == 0x53) {
         if (buffer[dataOffset + 1] == 0x47) {
@@ -216,6 +216,9 @@ bool PacketParser::parseProperties(const uint8_t *buffer, uint8_t offset, std::v
             case 0x21:
                 type = PropertyType::VALUE;
                 break;
+            case 0x53:
+                type = PropertyType::SCENE;
+                break;
             default:
                 type = PropertyType::UNKNOWN;
                 break;
@@ -229,6 +232,10 @@ bool PacketParser::parseProperties(const uint8_t *buffer, uint8_t offset, std::v
         } else if (propertyLength == 4) {
             uint16_t value = (uint16_t)(buffer[offset + 3] | buffer[offset + 4] << 8);
             properties.push_back(Property{identifier, type, true, value});
+        } else if (propertyLength == 5 && type == PropertyType::SCENE) {
+            uint8_t sceneID = buffer[offset + 3];
+            uint16_t value = (uint16_t)(buffer[offset + 4] | buffer[offset + 5] << 8);
+            properties.push_back(Property{identifier, type, true, ScenePropertyValue{sceneID, value}});
         }
         offset += propertyLength + 1;
     }

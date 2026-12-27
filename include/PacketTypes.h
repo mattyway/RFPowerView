@@ -69,7 +69,18 @@ enum class PropertyType {
   VALUE,
   SET,
   FETCH,
+  SCENE,
   UNKNOWN
+};
+
+struct ScenePropertyValue {
+  uint8_t sceneID{0};
+  uint16_t value{0};
+
+  bool operator==(const ScenePropertyValue& o) const {
+    return sceneID == o.sceneID && value == o.value;
+  }
+  bool operator!=(const ScenePropertyValue& o) const { return !(*this == o); }
 };
 
 enum class SenderType : uint8_t {
@@ -81,7 +92,7 @@ struct Property {
   uint8_t identifier;
   PropertyType type;
   bool hasValue;
-  std::variant<std::monostate, uint8_t, uint16_t> value;
+  std::variant<std::monostate, uint8_t, uint16_t, ScenePropertyValue> value;
 
   bool operator==(const Property& o) const {
     return identifier == o.identifier &&

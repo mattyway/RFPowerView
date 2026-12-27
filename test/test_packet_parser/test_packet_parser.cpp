@@ -787,6 +787,27 @@ void test_parse_set_group()
   delete[] packet_data2;
 }
 
+void test_parse_scene_property_set()
+{
+  const uint8_t* packet_data = hex_string_to_array("C016000536FFFF00008605124EF100003F5A0553501B777C1883");
+  Packet packet;
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::SET_PROPERTIES);
+  TEST_ASSERT_TRUE(std::holds_alternative<PropertiesPayload>(packet.payload));
+  auto params = std::get<PropertiesPayload>(packet.payload);
+  TEST_ASSERT_EQUAL_UINT32(1, params.properties.size());
+  TEST_ASSERT_EQUAL_HEX8(0x50, params.properties[0].identifier);
+  TEST_ASSERT_TRUE(params.properties[0].type == PropertyType::SCENE);
+  TEST_ASSERT_TRUE(params.properties[0].hasValue);
+  TEST_ASSERT_TRUE(std::holds_alternative<ScenePropertyValue>(params.properties[0].value));
+  auto sv = std::get<ScenePropertyValue>(params.properties[0].value);
+  TEST_ASSERT_EQUAL_HEX8(0x1B, sv.sceneID);
+  TEST_ASSERT_EQUAL_HEX16(0x7C77, sv.value);
+
+  delete[] packet_data;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -831,6 +852,7 @@ int runUnityTests(void)
   RUN_TEST(test_parse_repeater_command_led);
   RUN_TEST(test_parse_repeater_command_signal_strength);
   RUN_TEST(test_parse_set_group);
+  RUN_TEST(test_parse_scene_property_set);
   return UNITY_END();
 }
 

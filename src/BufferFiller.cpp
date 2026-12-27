@@ -278,6 +278,9 @@ void BufferFiller::setPropertiesData(uint8_t *buffer, uint8_t offset, const Prop
       case PropertyType::VALUE:
         buffer[offset + 1] = 0x21;
         break;
+      case PropertyType::SCENE:
+        buffer[offset + 1] = 0x53;
+        break;
       default:
         // TODO: Return false?
         break;
@@ -290,6 +293,11 @@ void BufferFiller::setPropertiesData(uint8_t *buffer, uint8_t offset, const Prop
         uint16_t value = std::get<uint16_t>(property.value);
         buffer[offset + 3] = (uint8_t)(value & 0x00FF);
         buffer[offset + 4] = (uint8_t)((value & 0xFF00) >> 8);
+      } else if (std::holds_alternative<ScenePropertyValue>(property.value)) {
+        const auto& sv = std::get<ScenePropertyValue>(property.value);
+        buffer[offset + 3] = sv.sceneID;
+        buffer[offset + 4] = (uint8_t)(sv.value & 0x00FF);
+        buffer[offset + 5] = (uint8_t)((sv.value & 0xFF00) >> 8);
       }
     }
     offset += propertySize;
@@ -372,6 +380,8 @@ uint8_t BufferFiller::calculatePropertySize(const Property& property) {
       propertySize += 1;
     } else if (std::holds_alternative<uint16_t>(property.value)) {
       propertySize += 2;
+    } else if (std::holds_alternative<ScenePropertyValue>(property.value)) {
+      propertySize += 3;
     }
   }
   return propertySize;
