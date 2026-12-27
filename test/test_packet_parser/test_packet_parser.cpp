@@ -177,7 +177,7 @@ void test_groups_single_group()
 
 void test_groups_multiple_groups()
 {
-  const uint8_t* packet_data = hex_string_to_array("C01100056CFFFF369E86063C03040500369E525300");
+  const uint8_t* packet_data = hex_string_to_array("C01300056CFFFF369E86063C03040500369E525300");
 
   Packet packet;
 
