@@ -115,6 +115,27 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       buffer[dataOffset + 1] = 0x6A;
       buffer[dataOffset + 2] = 0x01;
       break;
+    case PacketType::CLEAR_MEMORY:
+      setPacketSize(buffer, dataOffset, 4);
+      buffer[dataOffset + 0] = 0x40;
+      buffer[dataOffset + 1] = 0x72;
+      buffer[dataOffset + 2] = 0x10;
+      buffer[dataOffset + 3] = 0x01;
+      break;
+    case PacketType::DELETE_SHADE:
+      setPacketSize(buffer, dataOffset, 4);
+      buffer[dataOffset + 0] = 0x40;
+      buffer[dataOffset + 1] = 0x72;
+      buffer[dataOffset + 2] = 0x30;
+      buffer[dataOffset + 3] = 0x01;
+      break;
+    case PacketType::CALIBRATE:
+      setPacketSize(buffer, dataOffset, 4);
+      buffer[dataOffset + 0] = 0x40;
+      buffer[dataOffset + 1] = 0x72;
+      buffer[dataOffset + 2] = 0x00;
+      buffer[dataOffset + 3] = 0x02;
+      break;
     case PacketType::CONFIRM_DISCOVERY:
       setPacketSize(buffer, dataOffset, 2);
       buffer[dataOffset + 0] = 0x43;

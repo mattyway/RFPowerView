@@ -276,6 +276,57 @@ void test_fill_unicast_jog()
   delete[] expected_data2;
 }
 
+void test_fill_clear_memory()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x8B10};
+  packet.type = PacketType::CLEAR_MEMORY;
+  packet.rollingCode1 = 0x31;
+  packet.rollingCode2 = 0x0D;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C012000531FFFF000086050D8B10000040721001A847");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 22);
+  delete[] expected_data;
+}
+
+void test_fill_delete_shade()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x4EF1};
+  packet.type = PacketType::DELETE_SHADE;
+  packet.rollingCode1 = 0x52;
+  packet.rollingCode2 = 0x2E;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C012000552FFFF000086052E4EF1000040723001A2DB");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 22);
+  delete[] expected_data;
+}
+
+void test_fill_calibrate()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x4EF1};
+  packet.type = PacketType::CALIBRATE;
+  packet.rollingCode1 = 0x64;
+  packet.rollingCode2 = 0x3B;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C012000564FFFF000086053B4EF10000407200027325");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 22);
+  delete[] expected_data;
+}
+
 void test_fill_properties_fetch()
 {
   uint8_t packet_data[32];
@@ -653,6 +704,9 @@ int runUnityTests(void)
   RUN_TEST(test_fill_unicast_close);
   RUN_TEST(test_fill_unicast_open);
   RUN_TEST(test_fill_unicast_jog);
+  RUN_TEST(test_fill_clear_memory);
+  RUN_TEST(test_fill_delete_shade);
+  RUN_TEST(test_fill_calibrate);
   RUN_TEST(test_fill_properties_fetch);
   RUN_TEST(test_fill_properties_set);
   RUN_TEST(test_fill_repeated_packet);

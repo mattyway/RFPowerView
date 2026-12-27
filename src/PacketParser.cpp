@@ -97,6 +97,22 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
     } else if (buffer[dataOffset + 0] == 0x63 && buffer[dataOffset + 1] == 0x6A) {
         packet.type = PacketType::JOG;
         packet.payload = std::monostate{};
+    } else if (buffer[dataOffset + 0] == 0x40 && buffer[dataOffset + 1] == 0x72 &&
+               dataOffset + 4 <= buffer[1] + 2) {
+        if (buffer[dataOffset + 2] == 0x10 && buffer[dataOffset + 3] == 0x01) {
+            packet.type = PacketType::CLEAR_MEMORY;
+            packet.payload = std::monostate{};
+        } else if (buffer[dataOffset + 2] == 0x30 && buffer[dataOffset + 3] == 0x01) {
+            packet.type = PacketType::DELETE_SHADE;
+            packet.payload = std::monostate{};
+        } else if (buffer[dataOffset + 2] == 0x00 && buffer[dataOffset + 3] == 0x02) {
+            packet.type = PacketType::CALIBRATE;
+            packet.payload = std::monostate{};
+        } else {
+            packet.type = PacketType::UNKNOWN;
+            packet.payload = std::monostate{};
+            return false;
+        }
     } else if (buffer[dataOffset + 0] == 0x43 && buffer[dataOffset + 1] == 0x44) {
         packet.type = PacketType::CONFIRM_DISCOVERY;
         packet.payload = std::monostate{};

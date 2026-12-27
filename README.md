@@ -10,6 +10,9 @@ Library for sending and receiving PowerView packets so that blinds can be contro
 - Close slowly
 - Move to saved position
 - Jog
+- Clear blind memory
+- Delete / unpair blind
+- Calibrate blind
 - Move to position
 - Query position
 - Query battery level
@@ -163,6 +166,15 @@ Note: this type of payload is used by both the hub and pebble remotes. Used for 
 | 2 | 8 | Parameter | Jog count / parameter | `0x01` |
 
 Note: used by the hub to jog (identify) a specific shade.
+
+#### Reset / Calibrate payload (`0x40 0x72`)
+| Byte Offset | Size (Bits) | Name | Description | Valid Values |
+|---|---|---|---|---|
+| 0 | 8 | Packet Type | Set / execute command | `0x40` (`'@'`) |
+| 1 | 8 | Command | Reset / calibrate | `0x72` (`'r'`) |
+| 2-3 | 16 | Mode / Flags | Action flags | `0x10 0x01` (Clear blind memory), `0x30 0x01` (Delete / unpair blind), `0x00 0x02` (Calibrate blind) |
+
+Note: sent unicast by the hub to clear a blind's stored scenes/groups (`0x10 0x01`), unpair it so it responds to discovery again (`0x30 0x01`), or trigger motor calibration (`0x00 0x02`).
 
 #### Confirm Discovery payload
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |
