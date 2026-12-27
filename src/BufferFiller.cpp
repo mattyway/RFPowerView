@@ -13,6 +13,39 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
   setConstants(buffer);
   setSenderType(buffer, packet->senderType);
 
+  if (packet->type == PacketType::DISCOVERY) {
+    if (!std::holds_alternative<DiscoveryPayload>(packet->payload) ||
+        !std::holds_alternative<BroadcastHeader>(packet->header)) {
+      return false;
+    }
+    const auto& header = std::get<BroadcastHeader>(packet->header);
+    const auto& payload = std::get<DiscoveryPayload>(packet->payload);
+
+    setProtocolVersion(buffer, 0x2C);
+    setSourceAddress(buffer, 22, header.source, packet->physicalSource);
+    for (size_t i = 0; i < payload.uid.size(); i++) {
+      buffer[12 + i] = payload.uid[i];
+    }
+    buffer[20] = (uint8_t)(payload.rfID & 0x00FF);
+    buffer[21] = (uint8_t)((payload.rfID & 0xFF00) >> 8);
+
+    if (payload.hasShadeType) {
+      buffer[24] = payload.shadeType;
+      setPacketSize(buffer, 0x17);
+    } else {
+      setPacketSize(buffer, 0x16);
+    }
+
+    if (packet->senderType == SenderType::CONTROLLER && !payload.hasShadeType && !packet->repeated) {
+      buffer[9] = 0x8E;
+    } else {
+      setRepeatFlag(buffer, packet->repeated);
+    }
+    setRollingCodes(buffer, packet->rollingCode1, packet->rollingCode2);
+    calculateCRC(buffer);
+    return true;
+  }
+
   int dataOffset = -1;
 
   if (std::holds_alternative<BroadcastHeader>(packet->header)) {
@@ -81,6 +114,11 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       buffer[dataOffset + 0] = 0x63;
       buffer[dataOffset + 1] = 0x6A;
       buffer[dataOffset + 2] = 0x01;
+      break;
+    case PacketType::CONFIRM_DISCOVERY:
+      setPacketSize(buffer, dataOffset, 2);
+      buffer[dataOffset + 0] = 0x43;
+      buffer[dataOffset + 1] = 0x44;
       break;
     case PacketType::REPORT_PROPERTIES: {
       if (!std::holds_alternative<PropertiesPayload>(packet->payload)) {

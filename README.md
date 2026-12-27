@@ -18,6 +18,7 @@ Library for sending and receiving PowerView packets so that blinds can be contro
 - Activate scene
 - Store scene
 - Delete scene
+- Shade discovery & confirm discovery
 
 ## Code Sample
 
@@ -83,8 +84,8 @@ A PowerView packet consists of a header (which contains a variable length addres
 | 4 | 8 | Rolling Code 1 | Set by the transmitting physical device (`physicalSource`). Originating devices (such as the hub) typically increment this for each new command, while repeaters replace it with their own transmission counter. All copies in a burst from the same physical device share this value. | `0x00`-`0xFF` |
 | 5 | 16 | Fixed | These two bytes are always the same. | `0xFFFF` |
 | 7 | 16 | Physical Source ID | The ID of the device that actually transmitted this copy (a repeater when relayed) | `0x0000`-`0xFFFF` |
-| 9 | 8 | Repeat Flag | Indicates if the packet was retransmitted by a repeater | `0x86` (direct), `0x85` (relayed by repeater) |
-| 10 | 8 | Address Type | Indicates which type of address this packet is using. | `0x04` (Broadcast), `0x05` (Unicast), `0x06` (Groups) |
+| 9 | 8 | Repeat Flag | Indicates if the packet was retransmitted by a repeater | `0x86` (direct), `0x85` (relayed by repeater), `0x8E` (hub discovery beacon) |
+| 10 | 8 | Address Type | Indicates which type of address / frame this packet is using. | `0x04` (Broadcast), `0x05` (Unicast), `0x06` (Groups), `0x2C` (Discovery) |
 | 11 | 8 | Rolling Code 2 | Set by the originating logical sender (`logicalSource`) as a per-command identifier. Originating devices (such as the hub) typically increment this for each new command. Repeaters preserve this value unchanged. | `0x00`-`0xFF` |
 | 12 | Varies | Address | This section is a variable length. | Broadcast, Unicast, or Groups section (see next section) |
 
@@ -119,6 +120,18 @@ Note: this type of address is used when a hub wants to communicate with a specif
 
 Note: this type of address is used by pebble remotes. The Group Number corresponds to the numbered buttons on the pebble remote. When multiple group numbers are included, generally they are in ascending order. When sent from a hub (with Logical Source ID `0x0000`), group numbers can be higher values (such as `0x20` for room-wide commands).
 
+#### Discovery frame (`0x2C`)
+When byte 10 is `0x2C`, the address and payload sections are combined into a fixed discovery announcement structure:
+
+| Byte Offset | Size (Bits) | Name | Description | Valid Values |
+|---|---|---|---|---|
+| 0 | 64 | Device Serial / UID | Unique 8-byte hardware serial number of the announcing hub or shade, little-endian (reversed vs. `/api/userdata` `serialNumber`) | 8 bytes |
+| 8 | 16 | Network RF ID | The network's `rfID`, little-endian (low byte first) | `0x0000`-`0xFFFF` |
+| 10 | 16 | Logical Source ID | Radio ID of the announcing device (`0x0000` for hub, shade ID for shades), big-endian | `0x0000`-`0xFFFF` |
+| 12 (shades only) | 8 | Shade Type | Model / shade type identifier (e.g. `0x2A` = `42` for M25T Roller Blind) | `0x00`-`0xFF` |
+
+Note: During discovery, the hub sends a `0x2C` beacon (without the Shade Type byte, and with byte 9 = `0x8E`). Shades repeatedly announce themselves with `0x2C` frames (incrementing Rolling Code 2 every ~400 ms) until the hub acknowledges each shade individually with a unicast `Confirm Discovery` (`0x43 0x44`) packet.
+
 #### Device IDs and Roles
 
 All 16-bit device IDs (`Physical Source ID`, `Logical Source ID`, and `Destination ID`) are transmitted big-endian.
@@ -148,6 +161,14 @@ Note: this type of payload is used by both the hub and pebble remotes. Used for 
 | 2 | 8 | Parameter | Jog count / parameter | `0x01` |
 
 Note: used by the hub to jog (identify) a specific shade.
+
+#### Confirm Discovery payload
+| Byte Offset | Size (Bits) | Name | Description | Valid Values |
+|---|---|---|---|---|
+| 0 | 8 | Packet Type | Confirm / clear discovery byte 1 | `0x43` (`'C'`) |
+| 1 | 8 | Command | Confirm / clear discovery byte 2 | `0x44` (`'D'`) |
+
+Note: sent unicast by the hub to a shade after receiving its `0x2C` discovery announcement, causing the shade to stop re-announcing.
 
 #### Properties payload
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |
@@ -338,6 +359,46 @@ C0110005BAFFFF00008605D64EF10000636A01FDB8
 | 17 | Command | `0x6A` | Jog (`'j'`) |
 | 18 | Parameter | `0x01` | |
 | 19 | Checksum | `0xFDB8` | |
+
+### Shade discovery announcement
+
+```
+C0171005A9FFFF7687862C073C9E588263B33D3CC82E76872A45AA
+```
+
+| Byte Offset | Name | Value | Notes |
+|---|---|---|---|
+| 1 | Length | `0x17` | |
+| 2 | Sender Type | `0x10` | Shade motor |
+| 4 | Rolling Code 1 | `0xA9` | |
+| 7 | Physical Source ID | `0x7687` | ID of blind |
+| 9 | Repeat Flag | `0x86` | Direct transmission |
+| 10 | Address type | `0x2C` | Discovery frame |
+| 11 | Rolling Code 2 | `0x07` | |
+| 12 | Device UID | `3C9E588263B33D3C` | 8-byte shade hardware UID |
+| 20 | Network RF ID | `0x2EC8` | Little-endian (`0xC8`, `0x2E`) |
+| 22 | Logical Source ID | `0x7687` | ID of blind |
+| 24 | Shade Type | `0x2A` | Value = `42` (M25T Roller Blind) |
+| 25 | Checksum | `0x45AA` | |
+
+### Hub confirming shade discovery
+
+```
+C0100005CDFFFF00008605E77687000043440436
+```
+
+| Byte Offset | Name | Value | Notes |
+|---|---|---|---|
+| 1 | Length | `0x10` | |
+| 4 | Rolling Code 1 | `0xCD` | |
+| 7 | Physical Source ID | `0x0000` | ID of hub |
+| 9 | Repeat Flag | `0x86` | Direct transmission |
+| 10 | Address type | `0x05` | Using Unicast address type |
+| 11 | Rolling Code 2 | `0xE7` | |
+| 12 | Destination ID | `0x7687` | ID of blind |
+| 14 | Logical Source ID | `0x0000` | ID of hub |
+| 16 | Payload | `0x43 0x44` | Confirm Discovery (`'C' 'D'`) |
+| 18 | Checksum | `0x0436` | |
 
 ### Hub requesting firmware from a blind
 

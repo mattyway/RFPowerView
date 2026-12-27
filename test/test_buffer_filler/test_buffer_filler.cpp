@@ -511,6 +511,71 @@ void test_fill_report_properties()
   delete[] expected_data;
 }
 
+void test_fill_discovery_hub()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = BroadcastHeader{0x0000};
+  packet.senderType = SenderType::CONTROLLER;
+  packet.type = PacketType::DISCOVERY;
+  packet.rollingCode1 = 0xCA;
+  packet.rollingCode2 = 0xE5;
+  DiscoveryPayload disc;
+  disc.uid = {0xCF, 0xB3, 0xA3, 0x2E, 0x60, 0xB4, 0xB9, 0x03};
+  disc.rfID = 0x2EC8;
+  disc.hasShadeType = false;
+  packet.payload = disc;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C0160005CAFFFF00008E2CE5CFB3A32E60B4B903C82E0000DEF6");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 26);
+  delete[] expected_data;
+}
+
+void test_fill_discovery_shade()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = BroadcastHeader{0x7687};
+  packet.physicalSource = 0x7687;
+  packet.senderType = SenderType::SHADE;
+  packet.type = PacketType::DISCOVERY;
+  packet.rollingCode1 = 0xA9;
+  packet.rollingCode2 = 0x07;
+  DiscoveryPayload disc;
+  disc.uid = {0x3C, 0x9E, 0x58, 0x82, 0x63, 0xB3, 0x3D, 0x3C};
+  disc.rfID = 0x2EC8;
+  disc.hasShadeType = true;
+  disc.shadeType = 0x2A;
+  packet.payload = disc;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C0171005A9FFFF7687862C073C9E588263B33D3CC82E76872A45AA");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 27);
+  delete[] expected_data;
+}
+
+void test_fill_confirm_discovery()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x7687};
+  packet.type = PacketType::CONFIRM_DISCOVERY;
+  packet.rollingCode1 = 0xCD;
+  packet.rollingCode2 = 0xE7;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C0100005CDFFFF00008605E77687000043440436");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 20);
+  delete[] expected_data;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -534,6 +599,9 @@ int runUnityTests(void)
   RUN_TEST(test_fill_firmware_report_motor);
   RUN_TEST(test_fill_compound_query_with_shade_type);
   RUN_TEST(test_fill_report_properties);
+  RUN_TEST(test_fill_discovery_hub);
+  RUN_TEST(test_fill_discovery_shade);
+  RUN_TEST(test_fill_confirm_discovery);
   return UNITY_END();
 }
 

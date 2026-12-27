@@ -1,6 +1,7 @@
 #ifndef PACKET_TYPES_H
 #define PACKET_TYPES_H
 
+#include <array>
 #include <stdint.h>
 #include <variant>
 #include <vector>
@@ -22,6 +23,8 @@ enum class PacketType {
   DELETE_SCENE,
   GET_FIRMWARE,
   REPORT_FIRMWARE,
+  DISCOVERY,
+  CONFIRM_DISCOVERY,
   UNKNOWN
 };
 
@@ -101,7 +104,20 @@ using ActivateScenePayload = ScenePayload;
 using StoreScenePayload = ScenePayload;
 using DeleteScenePayload = ScenePayload;
 
-using PacketPayload = std::variant<std::monostate, PropertiesPayload, ScenePayload, FirmwarePayload>;
+struct DiscoveryPayload {
+  std::array<uint8_t, 8> uid{};
+  uint16_t rfID{0};
+  bool hasShadeType{false};
+  uint8_t shadeType{0};
+
+  bool operator==(const DiscoveryPayload& o) const {
+    return uid == o.uid && rfID == o.rfID &&
+           hasShadeType == o.hasShadeType && shadeType == o.shadeType;
+  }
+  bool operator!=(const DiscoveryPayload& o) const { return !(*this == o); }
+};
+
+using PacketPayload = std::variant<std::monostate, PropertiesPayload, ScenePayload, FirmwarePayload, DiscoveryPayload>;
 
 struct BroadcastHeader {
   uint16_t source;

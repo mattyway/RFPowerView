@@ -572,6 +572,73 @@ void test_parse_compound_query_with_shade_type()
   delete[] packet_data;
 }
 
+void test_parse_discovery_hub()
+{
+  const uint8_t* packet_data = hex_string_to_array("C0160005CAFFFF00008E2CE5CFB3A32E60B4B903C82E0000DEF6");
+  Packet packet;
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::DISCOVERY);
+  TEST_ASSERT_TRUE(packet.senderType == SenderType::CONTROLLER);
+  TEST_ASSERT_TRUE(std::holds_alternative<BroadcastHeader>(packet.header));
+  TEST_ASSERT_EQUAL_HEX16(0x0000, std::get<BroadcastHeader>(packet.header).source);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, packet.physicalSource);
+  TEST_ASSERT_EQUAL_HEX8(0xCA, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0xE5, packet.rollingCode2);
+
+  TEST_ASSERT_TRUE(std::holds_alternative<DiscoveryPayload>(packet.payload));
+  auto disc = std::get<DiscoveryPayload>(packet.payload);
+  const uint8_t expected_uid[8] = {0xCF, 0xB3, 0xA3, 0x2E, 0x60, 0xB4, 0xB9, 0x03};
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_uid, disc.uid.data(), 8);
+  TEST_ASSERT_EQUAL_HEX16(0x2EC8, disc.rfID);
+  TEST_ASSERT_FALSE(disc.hasShadeType);
+
+  delete[] packet_data;
+}
+
+void test_parse_discovery_shade()
+{
+  const uint8_t* packet_data = hex_string_to_array("C0171005A9FFFF7687862C073C9E588263B33D3CC82E76872A45AA");
+  Packet packet;
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::DISCOVERY);
+  TEST_ASSERT_TRUE(packet.senderType == SenderType::SHADE);
+  TEST_ASSERT_TRUE(std::holds_alternative<BroadcastHeader>(packet.header));
+  TEST_ASSERT_EQUAL_HEX16(0x7687, std::get<BroadcastHeader>(packet.header).source);
+  TEST_ASSERT_EQUAL_HEX16(0x7687, packet.physicalSource);
+  TEST_ASSERT_EQUAL_HEX8(0xA9, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0x07, packet.rollingCode2);
+
+  TEST_ASSERT_TRUE(std::holds_alternative<DiscoveryPayload>(packet.payload));
+  auto disc = std::get<DiscoveryPayload>(packet.payload);
+  const uint8_t expected_uid[8] = {0x3C, 0x9E, 0x58, 0x82, 0x63, 0xB3, 0x3D, 0x3C};
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_uid, disc.uid.data(), 8);
+  TEST_ASSERT_EQUAL_HEX16(0x2EC8, disc.rfID);
+  TEST_ASSERT_TRUE(disc.hasShadeType);
+  TEST_ASSERT_EQUAL_HEX8(0x2A, disc.shadeType);
+
+  delete[] packet_data;
+}
+
+void test_parse_confirm_discovery()
+{
+  const uint8_t* packet_data = hex_string_to_array("C0100005CDFFFF00008605E77687000043440436");
+  Packet packet;
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::CONFIRM_DISCOVERY);
+  TEST_ASSERT_TRUE(packet.senderType == SenderType::CONTROLLER);
+  TEST_ASSERT_TRUE(std::holds_alternative<UnicastHeader>(packet.header));
+  auto header = std::get<UnicastHeader>(packet.header);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, header.source);
+  TEST_ASSERT_EQUAL_HEX16(0x7687, header.destination);
+  TEST_ASSERT_EQUAL_HEX8(0xCD, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0xE7, packet.rollingCode2);
+
+  delete[] packet_data;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -606,6 +673,9 @@ int runUnityTests(void)
   RUN_TEST(test_parse_motor_firmware_query);
   RUN_TEST(test_parse_motor_firmware_report);
   RUN_TEST(test_parse_compound_query_with_shade_type);
+  RUN_TEST(test_parse_discovery_hub);
+  RUN_TEST(test_parse_discovery_shade);
+  RUN_TEST(test_parse_confirm_discovery);
   return UNITY_END();
 }
 

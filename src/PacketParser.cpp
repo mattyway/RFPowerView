@@ -11,6 +11,35 @@ PacketParser::~PacketParser()
 
 bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
 {
+    packet.rollingCode1 = buffer[4];
+    packet.rollingCode2 = buffer[11];
+    packet.senderType = (buffer[2] == 0x10) ? SenderType::SHADE : SenderType::CONTROLLER;
+    packet.physicalSource = (uint16_t)(buffer[7] << 8 | buffer[8]);
+    packet.repeated = (buffer[9] == 0x85);
+
+    if (buffer[10] == 0x2C) {
+        uint8_t length = buffer[1] + 2;
+        if (length < 24) {
+            return false;
+        }
+        BroadcastHeader header{};
+        header.source = (uint16_t)(buffer[22] << 8 | buffer[23]);
+        packet.header = header;
+
+        DiscoveryPayload disc{};
+        for (size_t i = 0; i < disc.uid.size(); i++) {
+            disc.uid[i] = buffer[12 + i];
+        }
+        disc.rfID = (uint16_t)(buffer[20] | (buffer[21] << 8));
+        if (length >= 25) {
+            disc.hasShadeType = true;
+            disc.shadeType = buffer[24];
+        }
+        packet.type = PacketType::DISCOVERY;
+        packet.payload = disc;
+        return true;
+    }
+
     int dataOffset = -1;
     if (buffer[10] == 0x04) {
         BroadcastHeader header{};
@@ -43,12 +72,9 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
         packet.header = header;
     }
 
-    packet.rollingCode1 = buffer[4];
-    packet.rollingCode2 = buffer[11];
-    packet.senderType = (buffer[2] == 0x10) ? SenderType::SHADE : SenderType::CONTROLLER;
-
-    packet.physicalSource = (uint16_t)(buffer[7] << 8 | buffer[8]);
-    packet.repeated = (buffer[9] == 0x85);
+    if (dataOffset < 0) {
+        return false;
+    }
 
     if (buffer[dataOffset + 0] == 0x52 && buffer[dataOffset + 1] == 0x53) {
         packet.type = PacketType::STOP;
@@ -70,6 +96,9 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
         packet.payload = std::monostate{};
     } else if (buffer[dataOffset + 0] == 0x63 && buffer[dataOffset + 1] == 0x6A) {
         packet.type = PacketType::JOG;
+        packet.payload = std::monostate{};
+    } else if (buffer[dataOffset + 0] == 0x43 && buffer[dataOffset + 1] == 0x44) {
+        packet.type = PacketType::CONFIRM_DISCOVERY;
         packet.payload = std::monostate{};
     } else if (buffer[dataOffset + 0] == 0x3F && buffer[dataOffset + 1] == 0x46) {
         packet.type = PacketType::GET_FIRMWARE;
