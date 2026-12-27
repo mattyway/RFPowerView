@@ -36,8 +36,8 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       setPacketSize(buffer, 0x16);
     }
 
-    if (packet->senderType == SenderType::CONTROLLER && !payload.hasShadeType && !packet->repeated) {
-      buffer[9] = 0x8E;
+    if (packet->senderType == SenderType::CONTROLLER && !payload.hasShadeType) {
+      buffer[9] = packet->repeated ? 0x8D : 0x8E;
     } else {
       setRepeatFlag(buffer, packet->repeated);
     }
@@ -251,9 +251,8 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       return false;
   }
 
-  if ((packet->type == PacketType::IDENTIFY_REPEATER || packet->type == PacketType::REPEATER_COMMAND) &&
-      !packet->repeated) {
-    buffer[9] = 0x8E;
+  if (packet->type == PacketType::IDENTIFY_REPEATER || packet->type == PacketType::REPEATER_COMMAND) {
+    buffer[9] = packet->repeated ? 0x8D : 0x8E;
   } else {
     setRepeatFlag(buffer, packet->repeated);
   }

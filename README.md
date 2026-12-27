@@ -85,12 +85,12 @@ A PowerView packet consists of a header (which contains a variable length addres
 |---|---|---|---|---|
 | 0 | 8 | ID Byte | Identifies the start of a new packet. | `0xC0` |
 | 1 | 8 | Length | Specifies how many bytes of header and data come after this byte (excludes checksum bytes). | `0x0A` - `0x1D` |
-| 2 | 8 | Sender Type | Indicates sender device role | `0x00` (Controller: hub, remote, repeater), `0x10` (Shade motor) |
+| 2 | 8 | Sender Type | Indicates physical transmitter's device role (a repeater sets `0x00` even when relaying a shade reply) | `0x00` (Controller: hub, remote, repeater), `0x10` (Shade motor) |
 | 3 | 8 | Fixed | This byte is always the same. | `0x05` |
 | 4 | 8 | Rolling Code 1 | Set by the transmitting physical device (`physicalSource`). Originating devices (such as the hub) typically increment this for each new command, while repeaters replace it with their own transmission counter. All copies in a burst from the same physical device share this value. | `0x00`-`0xFF` |
 | 5 | 16 | Fixed | These two bytes are always the same. | `0xFFFF` |
 | 7 | 16 | Physical Source ID | The ID of the device that actually transmitted this copy (a repeater when relayed) | `0x0000`-`0xFFFF` |
-| 9 | 8 | Repeat Flag | Indicates if the packet was retransmitted by a repeater | `0x86` (direct), `0x85` (relayed by repeater), `0x8E` (direct hub/repeater management & discovery beacon) |
+| 9 | 8 | Repeat Flag | Indicates whether the packet was relayed by a repeater (decrements by 1 on relay) | `0x86` (direct), `0x85` (relayed), `0x8E` (direct management/discovery), `0x8D` (relayed management/discovery) |
 | 10 | 8 | Address Type | Indicates which type of address / frame this packet is using. | `0x04` (Broadcast), `0x05` (Unicast), `0x06` (Groups), `0x15` (Unicast config / group assignment), `0x2C` (Discovery) |
 | 11 | 8 | Rolling Code 2 | Set by the originating logical sender (`logicalSource`) as a per-command identifier. Originating devices (such as the hub) typically increment this for each new command. Repeaters preserve this value unchanged. | `0x00`-`0xFF` |
 | 12 | Varies | Address | This section is a variable length. | Broadcast, Unicast, or Groups section (see next section) |
@@ -99,6 +99,7 @@ Note on rolling codes and relayed copies:
 - Originating devices generate a pair of rolling codes for each command or transaction. While the hub increments both sequentially by `0x01`, pebble remotes have been observed generating values that appear pseudorandom rather than sequential counters.
 - **Rolling Code 1** tracks the physical transmitter: repeaters substitute their own counter while preserving payload and address.
 - **Rolling Code 2** tracks the logical command: repeaters (and relaying secondary hubs) leave it unchanged.
+- **Repeat Flag (byte 9)** decrements by 1 when a repeater relays a packet (`0x86` → `0x85` for normal traffic, `0x8E` → `0x8D` for repeater management and discovery beacons).
 - When a secondary PowerView hub relays commands, its copy keeps Physical Source ID `0x0000` and direct flag `0x86` in byte 9, while using its own Rolling Code 1 and preserving Rolling Code 2.
 - Copies of one command (direct, repeater, or second hub) will share the same destination (or group numbers), Logical Source ID, payload, and Rolling Code 2. The library provides `Packet::isSameCommand(const Packet& other)` to match these duplicate copies across transmissions.
 

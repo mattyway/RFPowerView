@@ -690,6 +690,26 @@ void test_fill_repeater_command_signal_strength()
   delete[] expected_data;
 }
 
+void test_fill_relayed_repeater_command()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x72CB};
+  packet.type = PacketType::REPEATER_COMMAND;
+  packet.physicalSource = 0x72CB;
+  packet.repeated = true;
+  packet.rollingCode1 = 0x17;
+  packet.rollingCode2 = 0x99;
+  packet.payload = RepeaterCommandPayload{static_cast<uint16_t>(RepeaterCommandId::SET_LED_COLOR), {0x00, 0x00, 0xFF}};
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C016000517FFFF72CB8D059972CB000040240084030000FF236D");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 26);
+  delete[] expected_data;
+}
+
 void test_fill_set_group()
 {
   uint8_t packet_data[32];
@@ -781,6 +801,7 @@ int runUnityTests(void)
   RUN_TEST(test_fill_identify_repeater);
   RUN_TEST(test_fill_repeater_command_led);
   RUN_TEST(test_fill_repeater_command_signal_strength);
+  RUN_TEST(test_fill_relayed_repeater_command);
   RUN_TEST(test_fill_set_group);
   RUN_TEST(test_fill_scene_property_set);
   return UNITY_END();

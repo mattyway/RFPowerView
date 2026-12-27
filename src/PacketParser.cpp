@@ -15,7 +15,7 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
     packet.rollingCode2 = buffer[11];
     packet.senderType = (buffer[2] == 0x10) ? SenderType::SHADE : SenderType::CONTROLLER;
     packet.physicalSource = (uint16_t)(buffer[7] << 8 | buffer[8]);
-    packet.repeated = (buffer[9] == 0x85);
+    packet.repeated = (buffer[9] == 0x85 || buffer[9] == 0x8D);
 
     if (buffer[10] == 0x2C) {
         uint8_t length = buffer[1] + 2;

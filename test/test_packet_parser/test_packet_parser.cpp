@@ -759,6 +759,33 @@ void test_parse_repeater_command_signal_strength()
   delete[] packet_data;
 }
 
+void test_parse_relayed_repeater_management()
+{
+  const uint8_t* fw_data = hex_string_to_array("C011000511FFFF72CB8D059572CB00003F464EAD6C");
+  Packet fw_packet;
+  run_parse_test(fw_data, fw_packet);
+  TEST_ASSERT_TRUE(fw_packet.type == PacketType::GET_FIRMWARE);
+  TEST_ASSERT_TRUE(fw_packet.repeated);
+  TEST_ASSERT_EQUAL_HEX16(0x72CB, fw_packet.physicalSource);
+  TEST_ASSERT_EQUAL_HEX8(0x11, fw_packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0x95, fw_packet.rollingCode2);
+  delete[] fw_data;
+
+  const uint8_t* led_data = hex_string_to_array("C016000517FFFF72CB8D059972CB000040240084030000FF236D");
+  Packet led_packet;
+  run_parse_test(led_data, led_packet);
+  TEST_ASSERT_TRUE(led_packet.type == PacketType::REPEATER_COMMAND);
+  TEST_ASSERT_TRUE(led_packet.repeated);
+  TEST_ASSERT_EQUAL_HEX16(0x72CB, led_packet.physicalSource);
+  TEST_ASSERT_EQUAL_HEX8(0x17, led_packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0x99, led_packet.rollingCode2);
+  auto cmd = std::get<RepeaterCommandPayload>(led_packet.payload);
+  TEST_ASSERT_EQUAL_HEX16(static_cast<uint16_t>(RepeaterCommandId::SET_LED_COLOR), cmd.commandId);
+  TEST_ASSERT_EQUAL_UINT32(3, cmd.data.size());
+  TEST_ASSERT_EQUAL_HEX8(0xFF, cmd.data[2]);
+  delete[] led_data;
+}
+
 void test_parse_set_group()
 {
   const uint8_t* packet_data = hex_string_to_array("C011000535FFFF00008615114EF10000086701A283");
@@ -851,6 +878,7 @@ int runUnityTests(void)
   RUN_TEST(test_parse_identify_repeater);
   RUN_TEST(test_parse_repeater_command_led);
   RUN_TEST(test_parse_repeater_command_signal_strength);
+  RUN_TEST(test_parse_relayed_repeater_management);
   RUN_TEST(test_parse_set_group);
   RUN_TEST(test_parse_scene_property_set);
   return UNITY_END();
