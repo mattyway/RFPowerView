@@ -46,7 +46,7 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
         header.source = (uint16_t)(buffer[12] << 8 | buffer[13]);
         packet.header = header;
         dataOffset = 14;
-    } else if(buffer[10] == 0x05) {
+    } else if (buffer[10] == 0x05 || buffer[10] == 0x15) {
         UnicastHeader header{};
         header.destination = (uint16_t)(buffer[12] << 8 | buffer[13]);
         header.source = (uint16_t)(buffer[14] << 8 | buffer[15]);
@@ -119,6 +119,10 @@ bool PacketParser::parsePacket(const uint8_t *buffer, Packet& packet)
     } else if (buffer[dataOffset + 0] == 0x70 && buffer[dataOffset + 1] == 0x03) {
         packet.type = PacketType::IDENTIFY_REPEATER;
         packet.payload = std::monostate{};
+    } else if (buffer[10] == 0x15 && buffer[dataOffset + 0] == 0x08 &&
+               dataOffset + 3 <= buffer[1] + 2 && buffer[dataOffset + 2] == 0x01) {
+        packet.type = PacketType::SET_GROUP;
+        packet.payload = GroupPayload{buffer[dataOffset + 1]};
     } else if (buffer[dataOffset + 0] == 0x40 && buffer[dataOffset + 1] == 0x24) {
         uint8_t length = buffer[1] + 2;
         if (dataOffset + 5 > length) {

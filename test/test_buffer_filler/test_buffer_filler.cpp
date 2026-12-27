@@ -690,6 +690,34 @@ void test_fill_repeater_command_signal_strength()
   delete[] expected_data;
 }
 
+void test_fill_set_group()
+{
+  uint8_t packet_data[32];
+
+  Packet packet;
+  packet.header = UnicastHeader{0x0000, 0x4EF1};
+  packet.type = PacketType::SET_GROUP;
+  packet.payload = GroupPayload{103};
+  packet.rollingCode1 = 0x35;
+  packet.rollingCode2 = 0x11;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data = hex_string_to_array("C011000535FFFF00008615114EF10000086701A283");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data, packet_data, 21);
+  delete[] expected_data;
+
+  packet.payload = GroupPayload{70};
+  packet.rollingCode1 = 0x61;
+  packet.rollingCode2 = 0x38;
+
+  run_fill_test(packet, packet_data);
+
+  const uint8_t* expected_data2 = hex_string_to_array("C011000561FFFF00008615384EF10000084601F708");
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_data2, packet_data, 21);
+  delete[] expected_data2;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -722,6 +750,7 @@ int runUnityTests(void)
   RUN_TEST(test_fill_identify_repeater);
   RUN_TEST(test_fill_repeater_command_led);
   RUN_TEST(test_fill_repeater_command_signal_strength);
+  RUN_TEST(test_fill_set_group);
   return UNITY_END();
 }
 

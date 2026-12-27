@@ -24,6 +24,7 @@ enum class PacketType {
   ACTIVATE_SCENE,
   STORE_SCENE,
   DELETE_SCENE,
+  SET_GROUP,
   GET_FIRMWARE,
   REPORT_FIRMWARE,
   DISCOVERY,
@@ -109,6 +110,13 @@ using ActivateScenePayload = ScenePayload;
 using StoreScenePayload = ScenePayload;
 using DeleteScenePayload = ScenePayload;
 
+struct GroupPayload {
+  uint8_t groupID{0};
+
+  bool operator==(const GroupPayload& o) const { return groupID == o.groupID; }
+  bool operator!=(const GroupPayload& o) const { return !(*this == o); }
+};
+
 struct DiscoveryPayload {
   std::array<uint8_t, 8> uid{};
   uint16_t rfID{0};
@@ -137,7 +145,7 @@ struct RepeaterCommandPayload {
   bool operator!=(const RepeaterCommandPayload& o) const { return !(*this == o); }
 };
 
-using PacketPayload = std::variant<std::monostate, PropertiesPayload, ScenePayload, FirmwarePayload, DiscoveryPayload, RepeaterCommandPayload>;
+using PacketPayload = std::variant<std::monostate, PropertiesPayload, ScenePayload, GroupPayload, FirmwarePayload, DiscoveryPayload, RepeaterCommandPayload>;
 
 struct BroadcastHeader {
   uint16_t source;

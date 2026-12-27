@@ -759,6 +759,34 @@ void test_parse_repeater_command_signal_strength()
   delete[] packet_data;
 }
 
+void test_parse_set_group()
+{
+  const uint8_t* packet_data = hex_string_to_array("C011000535FFFF00008615114EF10000086701A283");
+  Packet packet;
+  run_parse_test(packet_data, packet);
+
+  TEST_ASSERT_TRUE(packet.type == PacketType::SET_GROUP);
+  TEST_ASSERT_TRUE(std::holds_alternative<UnicastHeader>(packet.header));
+  auto header = std::get<UnicastHeader>(packet.header);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, header.source);
+  TEST_ASSERT_EQUAL_HEX16(0x4EF1, header.destination);
+  TEST_ASSERT_EQUAL_HEX8(0x35, packet.rollingCode1);
+  TEST_ASSERT_EQUAL_HEX8(0x11, packet.rollingCode2);
+
+  TEST_ASSERT_TRUE(std::holds_alternative<GroupPayload>(packet.payload));
+  TEST_ASSERT_EQUAL_UINT8(103, std::get<GroupPayload>(packet.payload).groupID);
+
+  delete[] packet_data;
+
+  const uint8_t* packet_data2 = hex_string_to_array("C011000561FFFF00008615384EF10000084601F708");
+  Packet packet2;
+  run_parse_test(packet_data2, packet2);
+  TEST_ASSERT_TRUE(packet2.type == PacketType::SET_GROUP);
+  TEST_ASSERT_EQUAL_UINT8(70, std::get<GroupPayload>(packet2.payload).groupID);
+
+  delete[] packet_data2;
+}
+
 int runUnityTests(void)
 {
   UNITY_BEGIN();
@@ -802,6 +830,7 @@ int runUnityTests(void)
   RUN_TEST(test_parse_identify_repeater);
   RUN_TEST(test_parse_repeater_command_led);
   RUN_TEST(test_parse_repeater_command_signal_strength);
+  RUN_TEST(test_parse_set_group);
   return UNITY_END();
 }
 

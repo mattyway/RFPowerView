@@ -209,6 +209,18 @@ bool BufferFiller::fill(uint8_t *buffer, const Packet* packet) {
       buffer[dataOffset + 2] = payload.sceneID;
       break;
     }
+    case PacketType::SET_GROUP: {
+      if (!std::holds_alternative<GroupPayload>(packet->payload)) {
+        return false;
+      }
+      const auto& payload = std::get<GroupPayload>(packet->payload);
+      setProtocolVersion(buffer, 0x15);
+      setPacketSize(buffer, dataOffset, 3);
+      buffer[dataOffset + 0] = 0x08;
+      buffer[dataOffset + 1] = payload.groupID;
+      buffer[dataOffset + 2] = 0x01;
+      break;
+    }
     case PacketType::GET_FIRMWARE: {
       if (!std::holds_alternative<FirmwarePayload>(packet->payload)) {
         return false;

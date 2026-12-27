@@ -21,6 +21,7 @@ Library for sending and receiving PowerView packets so that blinds can be contro
 - Activate scene
 - Store scene
 - Delete scene
+- Assign group
 - Shade discovery & confirm discovery
 - Identify repeater
 - Repeater commands (LED colour / brightness, shade signal strength query)
@@ -90,7 +91,7 @@ A PowerView packet consists of a header (which contains a variable length addres
 | 5 | 16 | Fixed | These two bytes are always the same. | `0xFFFF` |
 | 7 | 16 | Physical Source ID | The ID of the device that actually transmitted this copy (a repeater when relayed) | `0x0000`-`0xFFFF` |
 | 9 | 8 | Repeat Flag | Indicates if the packet was retransmitted by a repeater | `0x86` (direct), `0x85` (relayed by repeater), `0x8E` (direct hub/repeater management & discovery beacon) |
-| 10 | 8 | Address Type | Indicates which type of address / frame this packet is using. | `0x04` (Broadcast), `0x05` (Unicast), `0x06` (Groups), `0x2C` (Discovery) |
+| 10 | 8 | Address Type | Indicates which type of address / frame this packet is using. | `0x04` (Broadcast), `0x05` (Unicast), `0x06` (Groups), `0x15` (Unicast config / group assignment), `0x2C` (Discovery) |
 | 11 | 8 | Rolling Code 2 | Set by the originating logical sender (`logicalSource`) as a per-command identifier. Originating devices (such as the hub) typically increment this for each new command. Repeaters preserve this value unchanged. | `0x00`-`0xFF` |
 | 12 | Varies | Address | This section is a variable length. | Broadcast, Unicast, or Groups section (see next section) |
 
@@ -212,6 +213,15 @@ Note: 16-bit property values are little-endian, eg. property `0421504001` has th
 | 2 | 8 | Scene ID | The ID of the scene | `0x00`-`0xFF` |
 
 Note: `0x47` (Activate Scene) is typically broadcast by the hub to trigger all blinds assigned to a scene. `0x43` (Store Scene) and `0x44` (Delete Scene) are sent unicast by the hub to individual blinds when adding or removing a scene.
+
+#### Group assignment payload (`byte[10] = 0x15`)
+| Byte Offset | Size (Bits) | Name | Description | Valid Values |
+|---|---|---|---|---|
+| 0 | 8 | Command | Assign group / room | `0x08` |
+| 1 | 8 | Group ID | `networkGroupNumber` from the hub's `/api/groups` (e.g. `0x46` = `70`) | `0x00`-`0xFF` |
+| 2 | 8 | Action / Flag | Add / enable group assignment | `0x01` |
+
+Note: sent unicast (`byte[10] = 0x15`) during "Sync Blind Memory" or when adding a shade to a room after `CLEAR_MEMORY`.
 
 #### Firmware payload
 | Byte Offset | Size (Bits) | Name | Description | Valid Values |
